@@ -5,25 +5,25 @@ SPDX-License-Identifier: MPL-2.0
 
 # 7th Inning
 
-An iOS app for tracking weight toward a goal. It sets milestones as percentages and forecasts when you'll reach each one. Weigh-ins come from Apple Health, so a Eufy P1 scale syncing through EufyLife shows up automatically.
+An iOS app for tracking weight toward a goal. It sets milestones as percentages and forecasts when you'll reach each one. Weigh-ins come from Apple Health, so a smart scale whose app syncs to Health shows up automatically.
 
 ## Features
 
-- **Apple Health**: reads body mass, body fat %, lean body mass and BMI, and saves manual entries back to Health. A HealthKit observer with background delivery refreshes the app (and fires milestone notifications) soon after EufyLife syncs a new weigh-in.
+- **Apple Health**: reads body mass, body fat %, lean body mass and BMI, and saves manual entries back to Health. A HealthKit observer with background delivery refreshes the app (and fires milestone notifications) soon after a scale app syncs a new weigh-in.
 - **Trend weight**: an exponentially smoothed average (the Hacker's Diet trend, adjusted for gaps between weigh-ins), so day-to-day water swings don't decide your progress. Smoothing is light, medium or heavy (20, 10 or 5% a day), or a plain 7-day average. When the scale logs several readings in one day, only the earliest counts. Progress and milestones can go by the trend or by the scale reading itself.
 - **Percentage milestones**, in one of two modes:
   - *% of the way to goal*: by default 10, 25, 50, 75 and 90%, then the goal itself.
   - *% of body weight*: by default 5, 10, 15 and 20% of your starting weight; any past the goal are skipped.
     A milestone counts as reached when the **trend** crosses it, and you get a local notification when that happens.
-- **Forecast**: fitted to your last 2, 4, 8 or 12 weeks of daily weigh-ins as a straight line, a weighted line (recent weeks count more), slowing (the same percentage every week) or a curve. It gives a projected date, with a likely range, for every unreached milestone and for the goal, and draws a dashed forecast on the chart. With an optional target date, it also shows the pace you need and how many days ahead or behind you are.
+- **Forecast**: fitted to your daily weigh-ins from the last 2, 4, 8 or 12 weeks, 6 months, a year, or everything since your start as a straight line, a weighted line (recent weeks count more), slowing (the same percentage every week) or a curve. It gives a projected date, with a likely range, for every unreached milestone and for the goal, and draws a dashed forecast on the chart. With an optional target date, it also shows the pace you need and how many days ahead or behind you are.
 - **Body composition**: chart body fat %, lean mass and BMI alongside weight, and see how the change since your start splits between fat and lean mass.
 - **Widgets**: a small home-screen ring with your trend weight and what's left to go, a medium "Next milestone" widget with its projected date and the goal date, and lock-screen circular, rectangular and inline versions. The app writes a snapshot to a shared App Group after each refresh (including background Health deliveries), and the widgets read it from there.
 - Works for gaining as well as losing.
 - lb or kg (defaults to your region).
 
-## Eufy P1 setup
+## Smart scale setup
 
-The P1 has no public API, so EufyLife is the bridge. In EufyLife, turn on Apple Health sync for weight, body fat %, lean body mass and BMI. EufyLife then writes each weigh-in to Health, and this app reads it from there.
+Most smart scales have no public API, so the scale's own app is the bridge. In it, turn on Apple Health sync for weight, body fat %, lean body mass and BMI. The scale's app then writes each weigh-in to Health, and this app reads it from there.
 
 ## Building
 

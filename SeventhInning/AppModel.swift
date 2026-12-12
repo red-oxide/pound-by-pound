@@ -65,6 +65,7 @@ final class AppModel {
   }
 
   /// Days of weigh-ins used for the projection line.
+  /// `WeightAnalysis.sinceStartWindow` (0) looks back to the goal's start.
   var projectionWindowDays: Int {
     didSet {
       defaults.set(projectionWindowDays, forKey: Keys.window)
@@ -75,14 +76,18 @@ final class AppModel {
   init() {
     let defaults = UserDefaults.standard
     unit = defaults.string(forKey: Keys.unit).flatMap(WeightUnit.init(rawValue:)) ?? .localeDefault
-    let window = defaults.integer(forKey: Keys.window)
-    projectionWindowDays = window > 0 ? window : 28
+    // Defaults suit daily weigh-ins toward a long-term goal: progress by trend weight
+    // with medium smoothing, so one light morning doesn't count, and a slowing
+    // forecast over 8 weeks, since loss usually eases and one bad week shouldn't
+    // move every date.
+    projectionWindowDays =
+      defaults.object(forKey: Keys.window) == nil ? 56 : defaults.integer(forKey: Keys.window)
     progressBasis =
       defaults.string(forKey: Keys.basis).flatMap(ProgressBasis.init(rawValue:)) ?? .trend
     trendSmoothing =
       defaults.string(forKey: Keys.smoothing).flatMap(TrendSmoothing.init(rawValue:)) ?? .medium
     forecastModel =
-      defaults.string(forKey: Keys.model).flatMap(ForecastModel.init(rawValue:)) ?? .line
+      defaults.string(forKey: Keys.model).flatMap(ForecastModel.init(rawValue:)) ?? .slowing
     healthConnected = defaults.bool(forKey: Keys.healthRequested)
     if let data = defaults.data(forKey: Keys.goal) {
       goal = try? JSONDecoder().decode(Goal.self, from: data)
@@ -221,5 +226,25 @@ final class AppModel {
       try? await center.add(request)
     }
     defaults.set(Array(notified), forKey: Keys.notified)
+  }
+}
+
+extension AppModel {
+  /// "last 4 weeks", "since start": what the forecast looks back over.
+  var forecastWindowDescription: String {
+    switch projectionWindowDays {
+    case WeightAnalysis.sinceStartWindow: "since start"
+    case 90: "last 12 weeks"
+    case 182: "last 6 months"
+    case 365: "last year"
+    case let days where days % 7 == 0: "last \(days / 7) weeks"
+    case let days: "last \(days) days"
+    }
+  }
+
+  /// "from the last 4 weeks", "since your start", to follow "your weigh-ins".
+  var forecastWindowPhrase: String {
+    projectionWindowDays == WeightAnalysis.sinceStartWindow
+      ? "since your start" : "from the \(forecastWindowDescription)"
   }
 }

@@ -7,7 +7,7 @@ import SeventhInningCore
 
 /// Reads and writes body mass in Apple Health.
 ///
-/// The Eufy P1 has no public API; the EufyLife app writes every weigh-in (weight, body fat %,
+/// Smart scales rarely have a public API; their own apps write every weigh-in (weight, body fat %,
 /// BMI, lean body mass) to Apple Health, and this app reads it from there.
 final class HealthKitService: @unchecked Sendable {
   private let store = HKHealthStore()
@@ -26,7 +26,7 @@ final class HealthKitService: @unchecked Sendable {
   }
 
   /// All weight samples (oldest first), each matched with the body fat, lean mass and BMI
-  /// readings taken within two minutes of it, which is how EufyLife writes one weigh-in.
+  /// readings taken within two minutes of it, which is how scale apps write one weigh-in.
   func fetchSamples(since start: Date? = nil) async throws -> [WeightSample] {
     let predicate = start.map { HKQuery.predicateForSamples(withStart: $0, end: nil) }
     let massSamples = try await samples(of: bodyMass, predicate: predicate)
@@ -79,7 +79,7 @@ final class HealthKitService: @unchecked Sendable {
   }
 
   /// Calls `onChange` whenever a new weight lands in Health, including while the app is in
-  /// the background (e.g. right after you step on the scale and EufyLife syncs).
+  /// the background (e.g. right after you step on the scale and its app syncs).
   func observeWeightChanges(_ onChange: @escaping @Sendable () async -> Void) {
     guard observerQuery == nil else { return }
     let query = HKObserverQuery(sampleType: bodyMass, predicate: nil) { _, completion, error in

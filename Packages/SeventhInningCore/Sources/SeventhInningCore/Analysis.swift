@@ -429,6 +429,9 @@ public struct Schedule: Equatable, Sendable {
 
 /// Everything the UI shows, computed from the raw samples and the goal.
 public struct WeightAnalysis: Sendable {
+  /// A `projectionWindowDays` that fits the forecast to everything since the goal's start.
+  public static let sinceStartWindow = 0
+
   public let daily: [DataPoint]
   public let trend: [DataPoint]
   /// Every weigh-in, oldest first, not just one per day.
@@ -453,7 +456,17 @@ public struct WeightAnalysis: Sendable {
     readings = samples.sorted { $0.date < $1.date }.map {
       DataPoint(date: $0.date, value: $0.kilograms)
     }
-    projection = Projection.fit(daily, windowDays: projectionWindowDays, model: model)
+    // 0 (`sinceStartWindow`) looks back to the goal's start date.
+    let windowDays: Int
+    if projectionWindowDays > 0 {
+      windowDays = projectionWindowDays
+    } else if let goal, let last = daily.last {
+      let sinceStart = last.date.timeIntervalSince(calendar.startOfDay(for: goal.startDate))
+      windowDays = max(Int((sinceStart / secondsPerDay).rounded(.up)), 7)
+    } else {
+      windowDays = 36_500
+    }
+    projection = Projection.fit(daily, windowDays: windowDays, model: model)
 
     guard let goal else {
       milestones = []

@@ -326,4 +326,24 @@ final class AnalysisTests: XCTestCase {
     XCTAssertLessThan(range.lowerBound, projected)
     XCTAssertGreaterThan(range.upperBound, projected)
   }
+
+  func testSinceStartWindowFitsEverythingSinceTheGoalStarted() throws {
+    // Losing 0.3 kg/day for 30 days, then 0.1 kg/day for 30 more.
+    let samples = (0..<60).map { day -> WeightSample in
+      let d = Double(day)
+      let kilograms = day < 30 ? 100 - 0.3 * d : 91 - 0.1 * (d - 30)
+      return WeightSample(date: date(d), kilograms: kilograms)
+    }
+    let goal = Goal(startDate: day0, startKilograms: 100, targetKilograms: 80)
+    let recent = WeightAnalysis(
+      samples: samples, goal: goal, projectionWindowDays: 28, now: date(60), calendar: calendar)
+    XCTAssertEqual(try XCTUnwrap(recent.projection).kilogramsPerDay, -0.1, accuracy: 1e-9)
+
+    let sinceStart = WeightAnalysis(
+      samples: samples, goal: goal, projectionWindowDays: WeightAnalysis.sinceStartWindow,
+      now: date(60), calendar: calendar)
+    let pace = try XCTUnwrap(sinceStart.projection).kilogramsPerDay
+    XCTAssertLessThan(pace, -0.15, "Includes the faster first month")
+    XCTAssertGreaterThan(pace, -0.3)
+  }
 }

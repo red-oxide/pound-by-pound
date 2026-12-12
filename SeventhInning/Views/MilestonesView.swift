@@ -6,6 +6,7 @@ import SwiftUI
 
 struct MilestonesView: View {
   @Environment(AppModel.self) private var model
+  @State private var showingHelp = false
 
   var body: some View {
     NavigationStack {
@@ -13,19 +14,34 @@ struct MilestonesView: View {
         if let goal = model.goal {
           Section {
             ForEach(model.analysis.milestones) { milestone in
-              MilestoneRow(goal: goal, milestone: milestone, unit: model.unit)
+              MilestoneRow(
+                goal: goal, milestone: milestone, unit: model.unit,
+                noDateReason: noDateReason(goal: goal))
             }
           } footer: {
             Text(
               model.progressBasis == .scale
-                ? "A milestone counts as reached the first time a weigh-in gets to it. Forecasts use your last \(model.projectionWindowDays) days of weigh-ins. The range under a date is where it will likely fall. You can go by trend weight instead in Settings."
-                : "A milestone counts as reached when your trend weight crosses it, so one light weigh-in won't trigger it early. Forecasts use your last \(model.projectionWindowDays) days of weigh-ins. The range under a date is where it will likely fall. You can go by the scale reading instead in Settings."
+                ? "A milestone counts as reached the first time a weigh-in gets to it. Forecasts use your weigh-ins \(model.forecastWindowPhrase). The range under a date is where it will likely fall. Tap ⓘ for how dates are worked out."
+                : "A milestone counts as reached when your trend weight crosses it, so one light weigh-in won't trigger it early. Forecasts use your weigh-ins \(model.forecastWindowPhrase). The range under a date is where it will likely fall. Tap ⓘ for how dates are worked out."
             )
           }
         }
       }
       .navigationTitle("Milestones")
+      .toolbar {
+        Button("How dates work", systemImage: "info.circle") { showingHelp = true }
+      }
+      .sheet(isPresented: $showingHelp) { MilestoneDatesHelp() }
     }
+  }
+
+  /// Why an unreached milestone has no date, in a few words.
+  private func noDateReason(goal: Goal) -> String {
+    let analysis = model.analysis
+    guard let projection = analysis.projection else { return "Needs more weigh-ins" }
+    if analysis.isTrendingAway(from: goal) { return "Trending away" }
+    if case .quadratic = projection.shape { return "Curve levels off first" }
+    return "Over 3 years away"
   }
 }
 
@@ -33,6 +49,7 @@ private struct MilestoneRow: View {
   let goal: Goal
   let milestone: Milestone
   let unit: WeightUnit
+  let noDateReason: String
 
   var body: some View {
     HStack(spacing: 12) {
@@ -67,7 +84,8 @@ private struct MilestoneRow: View {
             Text(projected.relativeFromNow).font(.caption).foregroundStyle(.secondary)
           }
         } else {
-          Text("No forecast").font(.caption).foregroundStyle(.secondary)
+          Text("No date").font(.caption).foregroundStyle(.secondary)
+          Text(noDateReason).font(.caption).foregroundStyle(.secondary)
         }
       }
     }

@@ -38,7 +38,7 @@ public enum WeightUnit: String, Codable, CaseIterable, Identifiable, Sendable {
   }
 }
 
-/// One weigh-in as read from Apple Health (the Eufy P1 via EufyLife, or a manual entry).
+/// One weigh-in as read from Apple Health (a smart scale through its app, or a manual entry).
 public struct WeightSample: Identifiable, Hashable, Sendable {
   public let id: UUID
   public let date: Date
@@ -86,7 +86,7 @@ public struct DataPoint: Hashable, Sendable {
   }
 }
 
-/// The body measurements the app reads from Apple Health (EufyLife writes all four).
+/// The body measurements the app reads from Apple Health (smart scale apps usually write all four).
 public enum BodyMetric: String, CaseIterable, Identifiable, Sendable {
   case weight
   case bodyFat
