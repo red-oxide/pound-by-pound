@@ -18,8 +18,8 @@ struct MilestonesView: View {
           } footer: {
             Text(
               model.progressBasis == .scale
-                ? "A milestone counts as reached the first time a weigh-in gets to it. Forecasts use your last \(model.projectionWindowDays) days of weigh-ins. The range under a date is where it will likely fall. You can go by trend weight instead in Settings."
-                : "A milestone counts as reached when your trend weight crosses it, so one light weigh-in won't trigger it early. Forecasts use your last \(model.projectionWindowDays) days of weigh-ins. The range under a date is where it will likely fall. You can go by the scale reading instead in Settings."
+                ? "A milestone counts as reached the first time a weigh-in gets to it. Forecasts use your weigh-ins \(model.forecastWindowPhrase). The range under a date is where it will likely fall. You can go by trend weight instead in Settings."
+                : "A milestone counts as reached when your trend weight crosses it, so one light weigh-in won't trigger it early. Forecasts use your weigh-ins \(model.forecastWindowPhrase). The range under a date is where it will likely fall. You can go by the scale reading instead in Settings."
             )
           }
         }

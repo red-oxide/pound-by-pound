@@ -222,7 +222,7 @@ private struct ProjectionCard: View {
 
     Card("Forecast") {
       if let projection = analysis.projection {
-        LabeledContent("Pace (last \(model.projectionWindowDays) days)") {
+        LabeledContent("Pace (\(model.forecastWindowDescription))") {
           Text("\(unit.formatDelta(projection.kilogramsPerWeek)) / week")
         }
 

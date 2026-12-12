@@ -62,6 +62,9 @@ struct SettingsView: View {
             Text("4 weeks").tag(28)
             Text("8 weeks").tag(56)
             Text("12 weeks").tag(90)
+            Text("6 months").tag(182)
+            Text("1 year").tag(365)
+            Text("Since start").tag(WeightAnalysis.sinceStartWindow)
           }
         } header: {
           Text("Forecast")
