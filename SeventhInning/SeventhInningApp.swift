@@ -31,6 +31,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     return true
   }
 
+  /// Health can't be read while the phone is locked; refresh once it's unlocked if a
+  /// background delivery came in meanwhile, so the widgets catch up too.
+  func applicationProtectedDataDidBecomeAvailable(_ application: UIApplication) {
+    Task { await model.protectedDataDidBecomeAvailable() }
+  }
+
   /// Show milestone notifications even while the app is open.
   nonisolated func userNotificationCenter(
     _ center: UNUserNotificationCenter,
