@@ -21,15 +21,16 @@ struct SettingsView: View {
         }
 
         Section {
-          Picker("Track progress by", selection: $model.progressBasis) {
-            Text("Trend weight").tag(ProgressBasis.trend)
-            Text("Scale reading").tag(ProgressBasis.scale)
-          }
+          ChoicePicker(
+            title: "Track progress by", selection: $model.progressBasis,
+            options: ProgressBasis.allCases.map {
+              .init(value: $0, title: $0.title, explanation: $0.explanation)
+            })
         } header: {
           Text("Progress")
         } footer: {
           Text(
-            "Sets the big number on Today, your progress toward the goal, when milestones count as reached, and the widgets. Trend weight smooths out day-to-day swings; scale reading uses each weigh-in as it is. Forecasts use your weigh-ins either way."
+            "Sets the big number on Today, your progress toward the goal, when milestones count as reached, and the widgets."
           )
         }
 
@@ -51,38 +52,34 @@ struct SettingsView: View {
         }
 
         Section {
-          Picker("Shape", selection: $model.forecastModel) {
-            Text("Straight line").tag(ForecastModel.line)
-            Text("Weighted line").tag(ForecastModel.weightedLine)
-            Text("Slowing").tag(ForecastModel.slowing)
-            Text("Curve").tag(ForecastModel.curve)
-          }
-          Picker("Window", selection: $model.projectionWindowDays) {
-            Text("2 weeks").tag(14)
-            Text("4 weeks").tag(28)
-            Text("8 weeks").tag(56)
-            Text("12 weeks").tag(90)
-            Text("6 months").tag(182)
-            Text("1 year").tag(365)
-            Text("Since start").tag(WeightAnalysis.sinceStartWindow)
-          }
+          ChoicePicker(
+            title: "Shape", selection: $model.forecastModel,
+            options: ForecastModel.allCases.map {
+              .init(value: $0, title: $0.title, explanation: $0.explanation)
+            })
+          ChoicePicker(
+            title: "Window", selection: $model.projectionWindowDays,
+            options: ForecastWindow.all.map {
+              .init(value: $0.days, title: $0.title, explanation: $0.explanation)
+            })
         } header: {
           Text("Forecast")
         } footer: {
-          Text(forecastFooter)
+          Text(
+            "\(model.forecastModel.explanation) The window is how far back it looks: shorter reacts faster, longer is steadier."
+          )
         }
 
         Section {
-          Picker("Smoothing", selection: $model.trendSmoothing) {
-            Text("Light").tag(TrendSmoothing.light)
-            Text("Medium").tag(TrendSmoothing.medium)
-            Text("Heavy").tag(TrendSmoothing.heavy)
-            Text("7-day average").tag(TrendSmoothing.sevenDay)
-          }
+          ChoicePicker(
+            title: "Smoothing", selection: $model.trendSmoothing,
+            options: TrendSmoothing.allCases.map {
+              .init(value: $0, title: $0.title, explanation: $0.explanation)
+            })
         } header: {
           Text("Trend weight")
         } footer: {
-          Text(smoothingFooter)
+          Text(model.trendSmoothing.explanation)
         }
 
         Section {
@@ -114,32 +111,6 @@ struct SettingsView: View {
       } message: {
         Text("Your weigh-ins stay in Apple Health.")
       }
-    }
-  }
-
-  private var forecastFooter: String {
-    let shape =
-      switch model.forecastModel {
-      case .line:
-        "A straight line through your weigh-ins: the same change every week."
-      case .weightedLine:
-        "A straight line that counts your latest weigh-ins more than older ones, so it picks up a change in pace sooner."
-      case .slowing:
-        "The same percentage of your weight every week, so the pace eases as you get lighter. Usually the most realistic for a long goal."
-      case .curve:
-        "A curve that bends with how your pace has been changing. Needs two weeks of weigh-ins, and works best with a longer window."
-      }
-    return
-      "\(shape) The window is how far back it looks: shorter reacts faster, longer is steadier."
-  }
-
-  private var smoothingFooter: String {
-    switch model.trendSmoothing {
-    case .light: "Follows the scale closely: each weigh-in moves the trend 20% of the way to it."
-    case .medium: "Each weigh-in moves the trend 10% of the way to it."
-    case .heavy:
-      "Very steady: each weigh-in moves the trend 5% of the way to it, so it's slow to show change."
-    case .sevenDay: "The plain average of your last 7 days of weigh-ins."
     }
   }
 }
