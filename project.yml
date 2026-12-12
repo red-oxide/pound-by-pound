@@ -43,6 +43,9 @@ targets:
       path: SeventhInning/Info.plist
       properties:
         CFBundleDisplayName: 7th Inning
+        # From the build settings: XcodeGen otherwise writes a fixed "1.0" (1).
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -79,6 +82,9 @@ targets:
       path: SeventhInningWidgets/Info.plist
       properties:
         CFBundleDisplayName: 7th Inning
+        # From the build settings: XcodeGen otherwise writes a fixed "1.0" (1).
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:
