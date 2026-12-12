@@ -83,7 +83,7 @@ struct AddEntryView: View {
           }
         } footer: {
           Text(
-            "Weigh-ins from your Eufy P1 arrive automatically through EufyLife. Use this for any reading taken elsewhere; it's saved to Apple Health."
+            "Weigh-ins from a smart scale that syncs to Apple Health arrive automatically. Use this for any reading taken elsewhere; it's saved to Apple Health."
           )
         }
       }

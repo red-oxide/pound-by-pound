@@ -14,7 +14,7 @@ starting at 0 (26.0.0, then 26.0.1 for a fix, 26.1.0, and 27.0.0 in January).
 ## [Unreleased]
 
 - First version: reads weigh-ins (weight, body fat %, lean body mass and BMI)
-  from Apple Health, including a Eufy scale syncing through EufyLife, and saves
+  from Apple Health, including a smart scale syncing through its app, and saves
   manual entries there.
 - Trend weight, percentage milestones (of the way to the goal or of body
   weight), a forecast date for each milestone and the goal, and an optional

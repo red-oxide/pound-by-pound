@@ -20,9 +20,9 @@ struct OnboardingView: View {
         }
 
         Section {
-          EufySetupSteps()
+          ScaleSetupSteps()
         } header: {
-          Text("Eufy P1 setup")
+          Text("Smart scale setup")
         }
 
         Section {
@@ -54,13 +54,14 @@ struct OnboardingView: View {
   }
 }
 
-struct EufySetupSteps: View {
+/// How to get a smart scale's weigh-ins here: through its own app's Apple Health sync.
+struct ScaleSetupSteps: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Text("1. Open the EufyLife app and find the Apple Health option in its settings.")
+      Text("1. Open your smart scale's app and find its Apple Health option in its settings.")
       Text("2. Turn on syncing for Weight, Body Fat Percentage, Lean Body Mass and BMI.")
       Text(
-        "3. Step on the scale with EufyLife open once; new weigh-ins then show up here automatically."
+        "3. Weigh in once with the scale's app open; new weigh-ins then show up here automatically."
       )
     }
     .font(.callout)

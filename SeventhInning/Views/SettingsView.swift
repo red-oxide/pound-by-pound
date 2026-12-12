@@ -93,9 +93,9 @@ struct SettingsView: View {
           }
           Button("Sync now") { Task { await model.refresh() } }
             .disabled(model.isLoading)
-          EufySetupSteps()
+          ScaleSetupSteps()
         } header: {
-          Text("Eufy P1 & Apple Health")
+          Text("Smart scale & Apple Health")
         } footer: {
           Text(
             "To change what this app can read, open the Health app → your profile → Apps → 7th Inning."

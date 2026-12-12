@@ -5,11 +5,11 @@ SPDX-License-Identifier: MPL-2.0
 
 # 7th Inning
 
-An iOS app for tracking weight toward a goal. It sets milestones as percentages and forecasts when you'll reach each one. Weigh-ins come from Apple Health, so a Eufy P1 scale syncing through EufyLife shows up automatically.
+An iOS app for tracking weight toward a goal. It sets milestones as percentages and forecasts when you'll reach each one. Weigh-ins come from Apple Health, so a smart scale whose app syncs to Health shows up automatically.
 
 ## Features
 
-- **Apple Health**: reads body mass, body fat %, lean body mass and BMI, and saves manual entries back to Health. A HealthKit observer with background delivery refreshes the app (and fires milestone notifications) soon after EufyLife syncs a new weigh-in.
+- **Apple Health**: reads body mass, body fat %, lean body mass and BMI, and saves manual entries back to Health. A HealthKit observer with background delivery refreshes the app (and fires milestone notifications) soon after a scale app syncs a new weigh-in.
 - **Trend weight**: an exponentially smoothed average (the Hacker's Diet trend, adjusted for gaps between weigh-ins), so day-to-day water swings don't decide your progress. Smoothing is light, medium or heavy (20, 10 or 5% a day), or a plain 7-day average. When the scale logs several readings in one day, only the earliest counts. Progress and milestones can go by the trend or by the scale reading itself.
 - **Percentage milestones**, in one of two modes:
   - *% of the way to goal*: by default 10, 25, 50, 75 and 90%, then the goal itself.
@@ -21,9 +21,9 @@ An iOS app for tracking weight toward a goal. It sets milestones as percentages 
 - Works for gaining as well as losing.
 - lb or kg (defaults to your region).
 
-## Eufy P1 setup
+## Smart scale setup
 
-The P1 has no public API, so EufyLife is the bridge. In EufyLife, turn on Apple Health sync for weight, body fat %, lean body mass and BMI. EufyLife then writes each weigh-in to Health, and this app reads it from there.
+Most smart scales have no public API, so the scale's own app is the bridge. In it, turn on Apple Health sync for weight, body fat %, lean body mass and BMI. The scale's app then writes each weigh-in to Health, and this app reads it from there.
 
 ## Building
 

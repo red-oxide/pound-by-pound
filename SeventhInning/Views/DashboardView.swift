@@ -28,7 +28,7 @@ struct DashboardView: View {
               Label("No weigh-ins yet", systemImage: "scalemass")
             } description: {
               Text(
-                "Step on your Eufy P1 with EufyLife syncing to Apple Health, or add a weight by hand."
+                "Weigh in on a smart scale that syncs to Apple Health, or add a weight by hand."
               )
             }
           }
