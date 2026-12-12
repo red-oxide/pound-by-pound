@@ -81,10 +81,14 @@ struct ForecastWindow: Identifiable {
   var id: Int { days }
 
   static let all = [
-    ForecastWindow(days: 14, title: "2 weeks", explanation: "Reacts fastest to a change, but one odd week moves every date."),
+    ForecastWindow(
+      days: 14, title: "2 weeks",
+      explanation: "Reacts fastest to a change, but one odd week moves every date."),
     ForecastWindow(days: 28, title: "4 weeks", explanation: "Quick to follow a change in habits."),
-    ForecastWindow(days: 56, title: "8 weeks", explanation: "Steady: one bad week barely moves the dates."),
-    ForecastWindow(days: 90, title: "12 weeks", explanation: "Very steady; slow to reflect a new pace."),
+    ForecastWindow(
+      days: 56, title: "8 weeks", explanation: "Steady: one bad week barely moves the dates."),
+    ForecastWindow(
+      days: 90, title: "12 weeks", explanation: "Very steady; slow to reflect a new pace."),
     ForecastWindow(days: 182, title: "6 months", explanation: "Your long-run pace."),
     ForecastWindow(days: 365, title: "1 year", explanation: "Your pace over the past year."),
     ForecastWindow(
@@ -171,12 +175,15 @@ struct MilestoneDatesHelp: View {
         } header: {
           Text("Forecast shape")
         } footer: {
-          Text("The forecast is fitted to your weigh-ins, and each milestone's date is when it reaches that weight.")
+          Text(
+            "The forecast is fitted to your weigh-ins, and each milestone's date is when it reaches that weight."
+          )
         }
 
         Section {
           ForEach(ForecastWindow.all) { window in
-            option(window.title, window.explanation, chosen: window.days == model.projectionWindowDays)
+            option(
+              window.title, window.explanation, chosen: window.days == model.projectionWindowDays)
           }
         } header: {
           Text("Window")
@@ -186,7 +193,8 @@ struct MilestoneDatesHelp: View {
 
         Section {
           ForEach(TrendSmoothing.allCases) { smoothing in
-            option(smoothing.title, smoothing.explanation, chosen: smoothing == model.trendSmoothing)
+            option(
+              smoothing.title, smoothing.explanation, chosen: smoothing == model.trendSmoothing)
           }
         } header: {
           Text("Trend smoothing")
