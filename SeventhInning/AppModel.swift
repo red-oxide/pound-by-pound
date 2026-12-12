@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import Foundation
+import HealthKit
 import Observation
 import SeventhInningCore
 import UserNotifications
@@ -22,6 +23,8 @@ final class AppModel {
   }
 
   @ObservationIgnored private let health = HealthKitService()
+  /// A refresh found Health locked; run it again once the phone is unlocked.
+  @ObservationIgnored private var refreshAfterUnlock = false
   @ObservationIgnored private let defaults = UserDefaults.standard
 
   private(set) var samples: [WeightSample] = []
@@ -131,9 +134,21 @@ final class AppModel {
       samples = try await health.fetchSamples()
       recompute()
       await notifyNewMilestones()
+    } catch let error as HKError where error.code == .errorDatabaseInaccessible {
+      // Health data is encrypted while the phone is locked, and a background
+      // delivery (a new weigh-in syncing) can arrive then. That isn't a failure:
+      // keep what's shown and refresh once the phone is unlocked.
+      refreshAfterUnlock = true
     } catch {
       lastError = error.localizedDescription
     }
+  }
+
+  /// The phone was unlocked: catch up on a refresh that found Health locked.
+  func protectedDataDidBecomeAvailable() async {
+    guard refreshAfterUnlock else { return }
+    refreshAfterUnlock = false
+    await refresh()
   }
 
   func addWeight(_ value: Double, on date: Date) async {
