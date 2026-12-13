@@ -186,6 +186,10 @@ struct SettingsView: View {
           }
         }
 
+        if !model.isSampleMode {
+          PregnancySection()
+        }
+
         if !model.pastGoals.isEmpty {
           Section {
             NavigationLink {

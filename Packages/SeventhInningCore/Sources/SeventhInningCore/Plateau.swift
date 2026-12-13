@@ -77,4 +77,19 @@ public struct WeeklySummary: Equatable, Sendable {
     }
     return WeeklySummary(title: "Your week", body: body)
   }
+
+  /// During a pregnancy: "Week 24 · +7.1 kg so far. Recommended by now: 5.9 to
+  /// 8.3 kg."
+  public static func make(
+    pregnancy: Pregnancy, analysis: WeightAnalysis, unit: WeightUnit, now: Date = .now
+  ) -> WeeklySummary? {
+    guard let current = analysis.currentKilograms else { return nil }
+    var body =
+      "Week \(pregnancy.weekNumber(at: now)) · \(unit.formatDelta(pregnancy.gain(at: current))) so far."
+    if let range = pregnancy.recommendedGain(at: now) {
+      body +=
+        " Recommended by now: \(unit.number(range.lowerBound)) to \(unit.format(range.upperBound))."
+    }
+    return WeeklySummary(title: "Your week", body: body)
+  }
 }

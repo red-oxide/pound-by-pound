@@ -12,6 +12,11 @@ struct MilestonesView: View {
   var body: some View {
     NavigationStack {
       List {
+        if model.activePregnancy != nil {
+          Section {
+            GoalPausedNote()
+          }
+        }
         if let goal = model.goal {
           Section {
             ForEach(model.analysis.milestones) { milestone in

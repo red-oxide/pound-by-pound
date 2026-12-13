@@ -18,12 +18,15 @@ public struct ProgressSnapshot: Codable, Equatable, Sendable {
   public var goalProjected: Date?
   public var milestonesReached: Int
   public var milestonesTotal: Int
+  /// Set during a pregnancy, which the widgets show instead of the goal.
+  public var pregnancy: PregnancySnapshot?
 
   public init(
     updated: Date, unit: WeightUnit, isLoss: Bool,
     startKilograms: Double, targetKilograms: Double, currentKilograms: Double,
     nextMilestoneTitle: String?, nextMilestoneKilograms: Double?, nextMilestoneProjected: Date?,
-    goalProjected: Date?, milestonesReached: Int, milestonesTotal: Int
+    goalProjected: Date?, milestonesReached: Int, milestonesTotal: Int,
+    pregnancy: PregnancySnapshot? = nil
   ) {
     self.updated = updated
     self.unit = unit
@@ -37,6 +40,7 @@ public struct ProgressSnapshot: Codable, Equatable, Sendable {
     self.goalProjected = goalProjected
     self.milestonesReached = milestonesReached
     self.milestonesTotal = milestonesTotal
+    self.pregnancy = pregnancy
   }
 
   /// 0...1 of the way from start to goal.
@@ -50,6 +54,30 @@ public struct ProgressSnapshot: Codable, Equatable, Sendable {
   public var remainingKilograms: Double {
     let remaining = targetKilograms - currentKilograms
     return (isLoss ? remaining < 0 : remaining > 0) ? remaining : 0
+  }
+
+  /// During a pregnancy, with or without a goal: the pregnancy, and the goal (paused) if
+  /// there is one.
+  public init?(
+    pregnancy: Pregnancy, goal: Goal?, analysis: WeightAnalysis, unit: WeightUnit,
+    now: Date = .now
+  ) {
+    guard let current = analysis.currentKilograms else { return nil }
+    if let goal {
+      self.init(goal: goal, analysis: analysis, unit: unit, now: now)
+    } else {
+      self.init(
+        updated: now, unit: unit, isLoss: false,
+        startKilograms: pregnancy.prePregnancyKilograms,
+        targetKilograms: pregnancy.prePregnancyKilograms, currentKilograms: current,
+        nextMilestoneTitle: nil, nextMilestoneKilograms: nil, nextMilestoneProjected: nil,
+        goalProjected: nil, milestonesReached: 0, milestonesTotal: 0)
+    }
+    let range = pregnancy.recommendedGain(at: now)
+    self.pregnancy = PregnancySnapshot(
+      week: pregnancy.weekNumber(at: now), dueDate: pregnancy.dueDate,
+      gainKilograms: pregnancy.gain(at: current),
+      recommendedLow: range?.lowerBound, recommendedHigh: range?.upperBound)
   }
 
   public init?(goal: Goal, analysis: WeightAnalysis, unit: WeightUnit, now: Date = .now) {
@@ -90,5 +118,25 @@ public enum SnapshotStore {
     } else {
       defaults?.removeObject(forKey: key)
     }
+  }
+}
+
+/// A pregnancy as the widgets show it.
+public struct PregnancySnapshot: Codable, Equatable, Sendable {
+  public var week: Int
+  public var dueDate: Date
+  public var gainKilograms: Double
+  public var recommendedLow: Double?
+  public var recommendedHigh: Double?
+
+  public init(
+    week: Int, dueDate: Date, gainKilograms: Double, recommendedLow: Double?,
+    recommendedHigh: Double?
+  ) {
+    self.week = week
+    self.dueDate = dueDate
+    self.gainKilograms = gainKilograms
+    self.recommendedLow = recommendedLow
+    self.recommendedHigh = recommendedHigh
   }
 }

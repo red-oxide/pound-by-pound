@@ -11,6 +11,7 @@ public enum ExportField: String, CaseIterable, Identifiable, Sendable {
   case bodyFat
   case leanMass
   case bmi
+  case pregnancyWeek
   case source
 
   public var id: String { rawValue }
@@ -23,6 +24,7 @@ public enum ExportField: String, CaseIterable, Identifiable, Sendable {
     case .bodyFat: "Body fat"
     case .leanMass: "Lean mass"
     case .bmi: "BMI"
+    case .pregnancyWeek: "Pregnancy week"
     case .source: "Source"
     }
   }
@@ -31,7 +33,7 @@ public enum ExportField: String, CaseIterable, Identifiable, Sendable {
     switch self {
     case .weight, .trend, .leanMass: "\(title) (\(unit.symbol))"
     case .bodyWeightChange, .bodyFat: "\(title) (%)"
-    case .bmi, .source: title
+    case .bmi, .pregnancyWeek, .source: title
     }
   }
 }
@@ -67,7 +69,7 @@ public enum Export {
   /// `unit`; numbers use a plain "." so any spreadsheet reads them.
   public static func weighInsCSV(
     _ rows: [ExportRow], fields: [ExportField], goal: Goal?, unit: WeightUnit,
-    timeZone: TimeZone = .current
+    pregnancies: [Pregnancy] = [], timeZone: TimeZone = .current
   ) -> String {
     let fields = ExportField.allCases.filter(fields.contains)
     var lines = [(["Date", "Time"] + fields.map { $0.header(unit: unit) }).map(escape)]
@@ -84,6 +86,8 @@ public enum Export {
           case .bodyFat: sample.bodyFatPercent.map { number($0) } ?? ""
           case .leanMass: sample.leanKilograms.map { number(unit.fromKilograms($0)) } ?? ""
           case .bmi: sample.bmi.map { number($0) } ?? ""
+          case .pregnancyWeek:
+            pregnancies.containing(sample.date).map { "\($0.weekNumber(at: sample.date))" } ?? ""
           case .source: sample.sourceName
           }
         cells.append(cell)

@@ -15,7 +15,20 @@ struct DashboardView: View {
           if model.isSampleMode {
             SampleDataBanner()
           }
-          if let goal = model.goal, let current = model.analysis.currentKilograms {
+          if let pregnancy = model.activePregnancy,
+            let current = model.analysis.currentKilograms
+          {
+            if let days = model.daysSinceLastWeighIn {
+              StaleDataNote(days: days)
+            }
+            PregnancyCard(pregnancy: pregnancy, current: current)
+            Card("Trends") {
+              WeightChart(goal: model.goal)
+            }
+            if model.goal != nil {
+              GoalPausedNote()
+            }
+          } else if let goal = model.goal, let current = model.analysis.currentKilograms {
             if let days = model.daysSinceLastWeighIn {
               StaleDataNote(days: days)
             }
