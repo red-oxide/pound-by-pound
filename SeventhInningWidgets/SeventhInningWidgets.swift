@@ -137,6 +137,11 @@ struct ProgressWidgetView: View {
           .font(.caption2.weight(.semibold))
           .lineLimit(1)
           .minimumScaleFactor(0.7)
+          Text("\(BodyWeightPercent.format(s.bodyWeightChangePercent)) body weight")
+            .font(.caption2)
+            .foregroundStyle(Palette.cream.opacity(0.7))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
         }
       } else {
         EmptyStateView()
@@ -167,6 +172,8 @@ struct ProgressWidgetView: View {
       if let s = snapshot {
         Text("\(s.unit.format(s.currentKilograms)) · \(percent(s.progress))")
           .font(.headline)
+        Text("\(BodyWeightPercent.format(s.bodyWeightChangePercent)) body weight")
+          .foregroundStyle(.secondary)
         if let title = s.nextMilestoneTitle {
           Text("Next: \(title)").lineLimit(1)
           if let date = s.nextMilestoneProjected {
@@ -274,6 +281,9 @@ struct MilestoneWidgetView: View {
               Text(percent(s.progress))
                 .font(.system(.title2, design: .rounded).weight(.bold))
               Text(s.unit.format(s.currentKilograms))
+                .font(.caption2)
+                .foregroundStyle(Palette.cream.opacity(0.7))
+              Text(BodyWeightPercent.format(s.bodyWeightChangePercent))
                 .font(.caption2)
                 .foregroundStyle(Palette.cream.opacity(0.7))
             }

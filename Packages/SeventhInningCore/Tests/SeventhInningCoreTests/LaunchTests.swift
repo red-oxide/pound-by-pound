@@ -26,7 +26,7 @@ final class LaunchTests: XCTestCase {
     XCTAssertTrue(a.allSatisfy { $0.bodyFatPercent != nil && $0.leanKilograms != nil })
   }
 
-  func testSampleDataShowsEveryPartOfTheApp() {
+  func testSampleDataShowsEveryPartOfTheApp() throws {
     let samples = SampleData.samples(endingOn: today, calendar: calendar)
     let goal = SampleData.goal(for: samples, calendar: calendar)!
     XCTAssertTrue(goal.isLoss)
@@ -37,7 +37,10 @@ final class LaunchTests: XCTestCase {
     XCTAssertTrue(analysis.milestones.contains { $0.isReached })
     XCTAssertTrue(analysis.milestones.contains { !$0.isReached && $0.projectedOn != nil })
     XCTAssertNotNil(analysis.milestones.last?.projectedOn)
-    XCTAssertNotNil(BMIScale(samples: samples))
+    let scale = try XCTUnwrap(BMIScale(samples: samples))
+    let crossings = analysis.bmiCrossings(goal: goal, scale: scale)
+    XCTAssertEqual(crossings.map(\.to), [.healthy])
+    XCTAssertNotNil(crossings.first?.projectedOn)
     XCTAssertTrue(GoalCheck.checks(for: goal, heightSquared: SampleData.heightSquared).isEmpty)
   }
 

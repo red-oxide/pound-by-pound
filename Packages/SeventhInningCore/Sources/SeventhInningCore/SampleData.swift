@@ -8,8 +8,9 @@ import Foundation
 /// days, body fat, lean mass and BMI. The same every time, ending on `today`.
 public enum SampleData {
   public static let sourceName = "Sample data"
-  /// 1.78 m, for BMI.
-  static let heightSquared = 1.78 * 1.78
+  /// 1.83 m, for BMI: the samples start overweight and the goal is in the healthy
+  /// range, so the forecast shows a category change.
+  static let heightSquared = 1.83 * 1.83
   static let days = 150
 
   public static func samples(endingOn today: Date = .now, calendar: Calendar = .current)

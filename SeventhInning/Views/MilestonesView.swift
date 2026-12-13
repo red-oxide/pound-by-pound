@@ -84,6 +84,9 @@ private struct MilestoneRow: View {
         Text(milestone.title(mode: goal.milestoneMode, isLoss: goal.isLoss, unit: unit)).font(
           .headline)
         Text(unit.format(milestone.targetKilograms)).foregroundStyle(.secondary)
+        Text(goal.bodyWeightChangeText(at: milestone.targetKilograms))
+          .font(.caption)
+          .foregroundStyle(.secondary)
       }
 
       Spacer()

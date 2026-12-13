@@ -40,3 +40,8 @@ starting at 0 (26.0.0, then 26.0.1 for a fix, 26.1.0, and 27.0.0 in January).
   milestone to share it later.
 - Larger text and VoiceOver: the big number grows with text size, cards stack
   at the largest sizes, and the chart has a spoken summary.
+- Percent of body weight lost (or gained) since the start, shown on Today, the
+  milestones, the chart's touch details, History, the share card and the
+  widgets, whatever the milestones count by.
+- The forecast shows when you're expected to move into each BMI category on
+  the way to your goal.

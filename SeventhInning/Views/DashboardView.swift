@@ -151,6 +151,9 @@ private struct CurrentCard: View {
           Text("Since start").font(.subheadline).foregroundStyle(.secondary)
           Text(unit.formatDelta(current - goal.startKilograms))
             .font(.title3.weight(.semibold))
+          Text(goal.bodyWeightChangeText(at: current))
+            .font(.footnote)
+            .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
       }
@@ -279,7 +282,10 @@ private struct NextMilestoneCard: View {
       VStack(alignment: .leading) {
         Text(milestone.title(mode: goal.milestoneMode, isLoss: goal.isLoss, unit: model.unit))
           .font(.headline)
-        Text(model.unit.format(milestone.targetKilograms)).foregroundStyle(.secondary)
+        Text(
+          "\(model.unit.format(milestone.targetKilograms)) · \(goal.bodyWeightChangeText(at: milestone.targetKilograms))"
+        )
+        .foregroundStyle(.secondary)
       }
     }
   }
@@ -321,6 +327,9 @@ private struct ProjectionCard: View {
           LabeledContent("Goal on pace for") {
             Text(goalDate, format: .dateTime.month(.abbreviated).day().year())
           }
+          LabeledContent("At goal") {
+            Text(goal.bodyWeightChangeText(at: goal.targetKilograms))
+          }
           if analysis.curveFellBack {
             Text(
               "Your curve levels off before your goal, so these dates use Slowing pace instead."
@@ -332,6 +341,17 @@ private struct ProjectionCard: View {
           Label("Goal reached", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
         } else {
           Text("At this pace the goal is more than 3 years out.").foregroundStyle(.secondary)
+        }
+
+        if let scale = BMIScale(samples: model.samples) {
+          let crossings = analysis.bmiCrossings(goal: goal, scale: scale)
+          if !crossings.isEmpty {
+            Divider()
+            Text("BMI categories ahead").font(.subheadline.weight(.semibold))
+            ForEach(crossings) { crossing in
+              BMICrossingRow(crossing: crossing, goal: goal, unit: unit)
+            }
+          }
         }
 
         if let schedule = analysis.schedule {
@@ -356,6 +376,38 @@ private struct ProjectionCard: View {
           .foregroundStyle(.secondary)
       }
     }
+  }
+}
+
+/// "Overweight → Healthy weight · Apr 6, 2027": when the forecast moves you into the
+/// next BMI category.
+private struct BMICrossingRow: View {
+  let crossing: BMICrossing
+  let goal: Goal
+  let unit: WeightUnit
+
+  var body: some View {
+    HStack(alignment: .firstTextBaseline) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text("\(crossing.from.title) → \(crossing.to.title)")
+        Text(
+          "\(goal.isLoss ? "Under" : "From") \(unit.format(crossing.kilograms)) · \(goal.bodyWeightChangeText(at: crossing.kilograms))"
+        )
+        .font(.caption)
+        .foregroundStyle(.secondary)
+      }
+      Spacer()
+      if let date = crossing.projectedOn {
+        VStack(alignment: .trailing, spacing: 2) {
+          Text(date, format: .dateTime.month(.abbreviated).day().year())
+          Text(date.relativeFromNow).font(.caption).foregroundStyle(.secondary)
+        }
+      } else {
+        Text("No date yet").foregroundStyle(.secondary)
+      }
+    }
+    .font(.subheadline)
+    .accessibilityElement(children: .combine)
   }
 }
 
