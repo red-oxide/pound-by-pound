@@ -131,7 +131,8 @@ struct ExportView: View {
       .sheet(item: $mailing) { shared in
         MailView(
           recipient: email.trimmingCharacters(in: .whitespaces),
-          subject: "\(AppInfo.name) export, \(Date.now.formatted(date: .abbreviated, time: .omitted))",
+          subject:
+            "\(AppInfo.name) export, \(Date.now.formatted(date: .abbreviated, time: .omitted))",
           body: shared.summary,
           attachments: shared.files
         )

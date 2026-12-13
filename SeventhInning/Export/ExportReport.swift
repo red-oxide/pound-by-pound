@@ -115,7 +115,8 @@ struct ReportPDF {
   private var subtitle: String {
     let made = Date.now.formatted(date: .long, time: .omitted)
     let sample = model.isSampleMode ? " · Sample data" : ""
-    return "\(ExportBuilder(model: model, options: options).rangeDescription(rows: rows)) · Made \(made)\(sample)"
+    return
+      "\(ExportBuilder(model: model, options: options).rangeDescription(rows: rows)) · Made \(made)\(sample)"
   }
 
   private func pageViews() -> [AnyView] {
@@ -213,7 +214,9 @@ private struct SummaryPage: View {
         }
         if let current = analysis.currentKilograms {
           section("Now") {
-            line(model.progressBasis == .trend ? "Trend weight" : "Latest weigh-in", unit.format(current))
+            line(
+              model.progressBasis == .trend ? "Trend weight" : "Latest weigh-in",
+              unit.format(current))
             line(
               "Since start",
               "\(unit.formatDelta(current - goal.startKilograms)) · \(goal.bodyWeightChangeText(at: current))"
@@ -264,8 +267,11 @@ private struct SummaryPage: View {
               Text(milestone.title(mode: goal.milestoneMode, isLoss: goal.isLoss, unit: unit))
                 .frame(width: 170, alignment: .leading)
               Text(unit.format(milestone.targetKilograms)).frame(width: 80, alignment: .leading)
-              Text(BodyWeightPercent.format(goal.bodyWeightChangePercent(at: milestone.targetKilograms)))
-                .frame(width: 60, alignment: .leading)
+              Text(
+                BodyWeightPercent.format(
+                  goal.bodyWeightChangePercent(at: milestone.targetKilograms))
+              )
+              .frame(width: 60, alignment: .leading)
               Spacer()
               if let reached = milestone.reachedOn {
                 Text("Reached \(date(reached))")
@@ -375,7 +381,8 @@ private struct ReportTable: View {
       Divider()
       ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
         GridRow {
-          Text(row.sample.date.formatted(.dateTime.year().month(.abbreviated).day().hour().minute()))
+          Text(
+            row.sample.date.formatted(.dateTime.year().month(.abbreviated).day().hour().minute()))
           ForEach(fields) { field in Text(cell(field, row)).lineLimit(1) }
         }
         .font(.system(size: 9))

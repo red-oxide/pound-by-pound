@@ -34,7 +34,8 @@ struct MailView: UIViewControllerRepresentable {
     mail.setMessageBody(body, isHTML: false)
     for url in attachments {
       guard let data = try? Data(contentsOf: url) else { continue }
-      let type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType
+      let type =
+        UTType(filenameExtension: url.pathExtension)?.preferredMIMEType
         ?? "application/octet-stream"
       mail.addAttachmentData(data, mimeType: type, fileName: url.lastPathComponent)
     }
