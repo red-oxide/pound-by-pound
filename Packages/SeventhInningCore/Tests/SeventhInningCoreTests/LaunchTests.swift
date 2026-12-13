@@ -54,7 +54,9 @@ final class LaunchTests: XCTestCase {
     }
     // 1.5 lb a week is fine; 3 lb a week isn't.
     XCTAssertTrue(GoalCheck.checks(for: goal(losing: 15, inWeeks: 10)).isEmpty)
-    guard case .fastPace(let pace, let limit) = GoalCheck.checks(for: goal(losing: 30, inWeeks: 10)).first
+    guard
+      case .fastPace(let pace, let limit) = GoalCheck.checks(for: goal(losing: 30, inWeeks: 10))
+        .first
     else { return XCTFail("expected a fast-pace warning") }
     XCTAssertEqual(pace / lb, 3, accuracy: 1e-9)
     XCTAssertEqual(limit / lb, 2, accuracy: 1e-9)
