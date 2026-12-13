@@ -363,6 +363,8 @@ enum LeastSquares {
 public struct Milestone: Identifiable, Hashable, Sendable {
   public enum Kind: Hashable, Sendable {
     case percent(Double)
+    /// This many kilograms lost or gained since the start.
+    case amount(Double)
     case goal
   }
 
@@ -378,20 +380,24 @@ public struct Milestone: Identifiable, Hashable, Sendable {
   public var id: String {
     switch kind {
     case .percent(let p): "p\(Int((p * 10).rounded()))"
+    case .amount(let kilograms): "a\(Int((kilograms * 1000).rounded()))"
     case .goal: "goal"
     }
   }
 
   public var isReached: Bool { reachedOn != nil }
 
-  public func title(mode: MilestoneMode, isLoss: Bool) -> String {
+  public func title(mode: MilestoneMode, isLoss: Bool, unit: WeightUnit) -> String {
     switch kind {
     case .goal:
       return "Goal"
+    case .amount(let kilograms):
+      let amount = unit.fromKilograms(kilograms).formatted(.number.precision(.fractionLength(0...1)))
+      return "\(amount) \(unit.symbol) \(isLoss ? "lost" : "gained")"
     case .percent(let p):
       let pct = p.formatted(.number.precision(.fractionLength(0...1)))
       switch mode {
-      case .progressToGoal: return "\(pct)% of the way"
+      case .progressToGoal, .amount: return "\(pct)% of the way"
       case .bodyWeight: return "\(pct)% body weight \(isLoss ? "lost" : "gained")"
       }
     }
@@ -409,10 +415,23 @@ public enum Milestones {
     var targets: [(Milestone.Kind, Double)] = []
     let direction: Double = goal.isLoss ? -1 : 1
 
-    for p in Set(goal.milestonePercents).sorted() where p > 0 {
+    if goal.milestoneMode == .amount {
+      // Every step from the start until the goal, which is always the last milestone.
+      let step = abs(goal.milestoneStepKilograms ?? Goal.defaultStepKilograms)
+      if step > 0 {
+        for count in 1...200 {
+          let change = step * Double(count)
+          let kilograms = goal.startKilograms + direction * change
+          if goal.hasReached(goal.targetKilograms, at: kilograms) { break }
+          targets.append((.amount(change), kilograms))
+        }
+      }
+    }
+
+    for p in Set(goal.milestonePercents).sorted() where p > 0 && goal.milestoneMode != .amount {
       let kilograms: Double
       switch goal.milestoneMode {
-      case .progressToGoal:
+      case .progressToGoal, .amount:
         guard p < 100 else { continue }
         kilograms = goal.startKilograms + goal.totalChange * p / 100
       case .bodyWeight:

@@ -19,6 +19,8 @@ struct GoalEditorView: View {
   @State private var targetDate: Date
   @State private var mode: MilestoneMode
   @State private var percentsText: String
+  /// The step for "every set amount" milestones, in the display unit.
+  @State private var step: Double?
 
   init(existing: Goal?, unit: WeightUnit, suggestedStartKilograms: Double?) {
     self.existing = existing
@@ -38,6 +40,9 @@ struct GoalEditorView: View {
     _mode = State(initialValue: mode)
     _percentsText = State(
       initialValue: Self.text(for: existing?.milestonePercents ?? mode.defaultPercents))
+    _step = State(
+      initialValue: Self.round(
+        unit.fromKilograms(existing?.milestoneStepKilograms ?? Self.defaultStep(for: unit))))
   }
 
   var body: some View {
@@ -65,12 +70,17 @@ struct GoalEditorView: View {
         Picker("Milestones", selection: $mode) {
           Text("% of the way to goal").tag(MilestoneMode.progressToGoal)
           Text("% of body weight").tag(MilestoneMode.bodyWeight)
+          Text("Every set amount").tag(MilestoneMode.amount)
         }
         .onChange(of: mode) { _, newMode in
           percentsText = Self.text(for: newMode.defaultPercents)
         }
-        TextField("Percentages", text: $percentsText)
-          .keyboardType(.numbersAndPunctuation)
+        if mode == .amount {
+          weightField("Every", value: $step)
+        } else {
+          TextField("Percentages", text: $percentsText)
+            .keyboardType(.numbersAndPunctuation)
+        }
       } header: {
         Text("Milestones")
       } footer: {
@@ -106,6 +116,7 @@ struct GoalEditorView: View {
 
   private var isValid: Bool {
     guard let startWeight, let targetWeight, startWeight > 0, targetWeight > 0 else { return false }
+    if mode == .amount, (step ?? 0) <= 0 { return false }
     return startWeight != targetWeight
   }
 
@@ -118,6 +129,10 @@ struct GoalEditorView: View {
     case .bodyWeight:
       return
         "Comma-separated. \(example) means losing (or gaining) \(example)% of your starting weight. Milestones past your goal are skipped."
+    case .amount:
+      let amount = (step ?? 5).formatted(.number.precision(.fractionLength(0...1)))
+      return
+        "A milestone every \(amount) \(unit.symbol) lost (or gained) from your start, then the goal itself."
     }
   }
 
@@ -129,13 +144,19 @@ struct GoalEditorView: View {
       targetKilograms: unit.toKilograms(targetWeight),
       targetDate: hasTargetDate ? targetDate : nil,
       milestoneMode: mode,
-      milestonePercents: parsedPercents
+      milestonePercents: parsedPercents,
+      milestoneStepKilograms: mode == .amount ? step.map { unit.toKilograms($0) } : nil
     )
     model.updateGoal(goal)
     dismiss()
   }
 
   private static func round(_ value: Double) -> Double { (value * 10).rounded() / 10 }
+
+  /// 5 lb, or 2 kg for metric users.
+  private static func defaultStep(for unit: WeightUnit) -> Double {
+    unit == .pounds ? Goal.defaultStepKilograms : 2
+  }
 
   private static func text(for percents: [Double]) -> String {
     percents.map { $0.formatted() }.joined(separator: ", ")

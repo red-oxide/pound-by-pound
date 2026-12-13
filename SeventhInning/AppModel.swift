@@ -252,7 +252,7 @@ final class AppModel {
     for milestone in newlyReached {
       notified.insert(milestone.id)
       let content = UNMutableNotificationContent()
-      let title = milestone.title(mode: goal.milestoneMode, isLoss: goal.isLoss)
+      let title = milestone.title(mode: goal.milestoneMode, isLoss: goal.isLoss, unit: unit)
       content.title = milestone.kind == .goal ? "Goal reached! 🎉" : "Milestone: \(title)"
       content.body =
         "\(progressBasis == .scale ? "A weigh-in reached" : "Your trend weight hit") \(unit.format(milestone.targetKilograms))."
