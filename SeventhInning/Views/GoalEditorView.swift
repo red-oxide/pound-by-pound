@@ -21,8 +21,11 @@ struct GoalEditorView: View {
   @State private var percentsText: String
   /// The step for "every set amount" milestones, in the display unit.
   @State private var step: Double?
-  /// Set for a bulk, gaining at a recommended pace to build muscle.
-  @State private var bulk: BulkExperience?
+  /// A bulk: gaining at a recommended pace to build muscle.
+  @State private var isBulk: Bool
+  @State private var experience: BulkExperience
+
+  private var bulk: BulkExperience? { isBulk ? experience : nil }
 
   init(existing: Goal?, unit: WeightUnit, suggestedStartKilograms: Double?) {
     self.existing = existing
@@ -42,7 +45,8 @@ struct GoalEditorView: View {
     _mode = State(initialValue: mode)
     _percentsText = State(
       initialValue: Self.text(for: existing?.milestonePercents ?? mode.defaultPercents))
-    _bulk = State(initialValue: existing?.bulk)
+    _isBulk = State(initialValue: existing?.bulk != nil)
+    _experience = State(initialValue: existing?.bulk ?? .newer)
     _step = State(
       initialValue: Self.round(
         unit.fromKilograms(existing?.milestoneStepKilograms ?? Self.defaultStep(for: unit))))
@@ -61,18 +65,14 @@ struct GoalEditorView: View {
       }
 
       Section {
-        Picker("Type", selection: $bulk) {
-          Text("Lose or gain weight").tag(BulkExperience?.none)
-          Text("Bulk (build muscle)").tag(BulkExperience?.some(.newer))
+        Picker("Type", selection: $isBulk) {
+          Text("Lose or gain weight").tag(false)
+          Text("Bulk (build muscle)").tag(true)
         }
-        .onChange(of: bulk) { old, new in
-          // Keep the experience when switching between the two bulk paces.
-          if old != nil, new == .newer, old == .experienced { bulk = .experienced }
-        }
-        if bulk != nil {
-          Picker("Training", selection: $bulk) {
+        if isBulk {
+          Picker("Training", selection: $experience) {
             ForEach(BulkExperience.allCases) { experience in
-              Text(experience.title).tag(BulkExperience?.some(experience))
+              Text(experience.title).tag(experience)
             }
           }
         }
