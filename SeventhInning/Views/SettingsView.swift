@@ -22,9 +22,12 @@ struct SettingsView: View {
 
         Section {
           ChoicePicker(
-            title: "Track progress by", selection: $model.progressBasis,
-            options: ProgressBasis.allCases.map {
-              .init(value: $0, title: $0.title, explanation: $0.explanation)
+            title: "Track progress by", intro: ProgressBasis.intro,
+            selection: $model.progressBasis,
+            options: ProgressBasis.allCases.map { basis in
+              .init(
+                value: basis, title: basis.title, explanation: basis.explanation,
+                detail: { model.previewGoalDate(basis: basis) })
             })
         } header: {
           Text("Progress")
@@ -53,33 +56,42 @@ struct SettingsView: View {
 
         Section {
           ChoicePicker(
-            title: "Shape", selection: $model.forecastModel,
-            options: ForecastModel.allCases.map {
-              .init(value: $0, title: $0.title, explanation: $0.explanation)
+            title: "Future pace", intro: ForecastModel.intro,
+            selection: $model.forecastModel,
+            options: ForecastModel.allCases.map { shape in
+              .init(
+                value: shape, title: shape.title, explanation: shape.explanation,
+                detail: { model.previewGoalDate(model: shape) })
             })
           ChoicePicker(
-            title: "Window", selection: $model.projectionWindowDays,
-            options: ForecastWindow.all.map {
-              .init(value: $0.days, title: $0.title, explanation: $0.explanation)
+            title: "Learn pace from", intro: ForecastWindow.intro,
+            selection: $model.projectionWindowDays,
+            options: ForecastWindow.all.map { window in
+              .init(
+                value: window.days, title: window.title, explanation: window.explanation,
+                detail: { model.previewGoalDate(window: window.days) })
             })
         } header: {
           Text("Forecast")
         } footer: {
           Text(
-            "\(model.forecastModel.explanation) The window is how far back it looks: shorter reacts faster, longer is steadier."
+            "How the milestone dates are worked out. Each choice shows the goal date it would give you."
           )
         }
 
         Section {
           ChoicePicker(
-            title: "Smoothing", selection: $model.trendSmoothing,
-            options: TrendSmoothing.allCases.map {
-              .init(value: $0, title: $0.title, explanation: $0.explanation)
+            title: "Follows the scale", intro: TrendSmoothing.intro,
+            selection: $model.trendSmoothing,
+            options: TrendSmoothing.allCases.map { smoothing in
+              .init(
+                value: smoothing, title: smoothing.title, explanation: smoothing.explanation,
+                detail: { model.previewGoalDate(smoothing: smoothing) })
             })
         } header: {
           Text("Trend weight")
         } footer: {
-          Text(model.trendSmoothing.explanation)
+          Text("How quickly trend weight follows each weigh-in.")
         }
 
         Section {
