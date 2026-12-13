@@ -167,7 +167,6 @@ struct WeightChart: View {
 
   /// The window's length now: the pinch zoom if there is one, otherwise the range's.
   private var currentLength: TimeInterval { zoomLength ?? visibleLength(for: range) }
-  }
 
   var body: some View {
     let series = model.series(for: metric)
