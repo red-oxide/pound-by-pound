@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 
 {
-  description = "7th Inning: an iPhone weight tracker with percentage milestones and goal forecasts";
+  description = "Pound by Pound: an iPhone weight tracker with milestones and goal forecasts";
 
   # Inputs are pinned with tack in ./.tack (pins.toml, locked by
   # `tack update`), not here, so there is no flake.lock.

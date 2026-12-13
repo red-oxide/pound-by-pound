@@ -49,7 +49,7 @@ struct OnboardingView: View {
           .disabled(!model.healthConnected)
         }
       }
-      .navigationTitle("7th Inning")
+      .navigationTitle("Pound by Pound")
     }
   }
 }

@@ -5,7 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 
 # Changelog
 
-All notable changes to 7th Inning. The format follows
+All notable changes to Pound by Pound. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions are
 [calendar versions](https://calver.org/), `YY.MINOR.PATCH`: the year of the
 release, then a count of that year's releases and a count of fixes to each, both

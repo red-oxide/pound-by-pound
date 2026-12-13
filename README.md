@@ -3,9 +3,9 @@ SPDX-FileCopyrightText: 2026 Chris Palmer <chris@red-oxide.org>
 SPDX-License-Identifier: MPL-2.0
 -->
 
-# 7th Inning
+# Pound by Pound
 
-An iOS app for tracking weight toward a goal. It sets milestones as percentages and forecasts when you'll reach each one. Weigh-ins come from Apple Health, so a smart scale whose app syncs to Health shows up automatically.
+An iOS app for tracking weight toward a goal, one milestone at a time: milestones every few pounds or as percentages, with a forecast of when you'll reach each one. Weigh-ins come from Apple Health, so a smart scale whose app syncs to Health shows up automatically.
 
 ## Features
 
@@ -88,9 +88,9 @@ TestFlight (`.github/workflows/testflight.yml`).
 
 ## License
 
-7th Inning is [REUSE](https://reuse.software) compliant; every file states its
-license in an SPDX header or in `REUSE.toml` (`reuse lint` checks this, also in
-`nix flake check`).
+Pound by Pound is [REUSE](https://reuse.software) compliant; every file states
+its license in an SPDX header or in `REUSE.toml` (`reuse lint` checks this, also
+in `nix flake check`).
 
 - The app, build files and docs are licensed under the
   [Mozilla Public License 2.0](LICENSES/MPL-2.0.txt). It keeps changes to its
@@ -106,6 +106,7 @@ license in an SPDX header or in `REUSE.toml` (`reuse lint` checks this, also in
 
 ### Name and logo
 
-The 7th Inning name and icon identify the 7th Inning project. The licenses
-above cover copyright, not trademarks: you're welcome to use the icon to refer
-to 7th Inning, but forks and derived apps must use their own name and icon.
+The Pound by Pound name and icon identify the Pound by Pound project. The
+licenses above cover copyright, not trademarks: you're welcome to use the icon
+to refer to Pound by Pound, but forks and derived apps must use their own name
+and icon.

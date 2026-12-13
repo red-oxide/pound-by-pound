@@ -78,7 +78,7 @@ struct EmptyStateView: View {
   var body: some View {
     VStack(spacing: 4) {
       Image(systemName: "scalemass")
-      Text("Set a goal in 7th Inning")
+      Text("Set a goal in Pound by Pound")
         .font(.caption)
         .multilineTextAlignment(.center)
     }
@@ -177,7 +177,7 @@ struct ProgressWidgetView: View {
           Text("Goal reached")
         }
       } else {
-        Text("7th Inning").font(.headline)
+        Text("Pound by Pound").font(.headline)
         Text("Set a goal to start")
       }
     }
@@ -190,7 +190,7 @@ struct ProgressWidgetView: View {
       if let s = snapshot {
         Text("\(percent(s.progress)) to goal · \(s.unit.format(s.currentKilograms))")
       } else {
-        Text("7th Inning: set a goal")
+        Text("Pound by Pound: set a goal")
       }
     }
     .containerBackground(.clear, for: .widget)

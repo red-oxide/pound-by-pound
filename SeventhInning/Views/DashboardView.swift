@@ -34,7 +34,7 @@ struct DashboardView: View {
         }
         .padding()
       }
-      .navigationTitle("7th Inning")
+      .navigationTitle("Pound by Pound")
       .refreshable { await model.refresh() }
       .toolbar {
         Button("Add weight", systemImage: "plus") { showingAdd = true }

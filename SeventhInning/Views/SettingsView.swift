@@ -107,7 +107,7 @@ struct SettingsView: View {
           Text("Smart scale & Apple Health")
         } footer: {
           Text(
-            "To change what this app can read, open the Health app → your profile → Apps → 7th Inning."
+            "To change what this app can read, open the Health app → your profile → Apps → Pound by Pound."
           )
         }
 

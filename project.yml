@@ -42,15 +42,15 @@ targets:
     info:
       path: SeventhInning/Info.plist
       properties:
-        CFBundleDisplayName: 7th Inning
+        CFBundleDisplayName: Pound by Pound
         # From the build settings: XcodeGen otherwise writes a fixed "1.0" (1).
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        NSHealthShareUsageDescription: 7th Inning reads your weight, body fat, lean body mass and BMI from Apple Health, including weigh-ins your smart scale syncs there, to chart your progress and forecast your milestones.
-        NSHealthUpdateUsageDescription: 7th Inning saves weights you enter by hand to Apple Health.
+        NSHealthShareUsageDescription: Pound by Pound reads your weight, body fat, lean body mass and BMI from Apple Health, including weigh-ins your smart scale syncs there, to chart your progress and forecast your milestones.
+        NSHealthUpdateUsageDescription: Pound by Pound saves weights you enter by hand to Apple Health.
         # No networking at all, so nothing to declare for export compliance, and
         # TestFlight doesn't ask about encryption on every build.
         ITSAppUsesNonExemptEncryption: false
@@ -81,7 +81,7 @@ targets:
     info:
       path: SeventhInningWidgets/Info.plist
       properties:
-        CFBundleDisplayName: 7th Inning
+        CFBundleDisplayName: Pound by Pound
         # From the build settings: XcodeGen otherwise writes a fixed "1.0" (1).
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
