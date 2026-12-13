@@ -176,16 +176,6 @@ struct SettingsView: View {
           Text("A PDF report with charts, or a spreadsheet, for any dates.")
         }
 
-        ReportSection()
-
-        Section {
-          NavigationLink {
-            AboutView()
-          } label: {
-            Label("About \(AppInfo.name)", systemImage: "info.circle")
-          }
-        }
-
         if !model.isSampleMode {
           PregnancySection()
         }
@@ -202,6 +192,17 @@ struct SettingsView: View {
 
         Section {
           Button("Clear goal", role: .destructive) { confirmingReset = true }
+        }
+
+        // Feedback and About always come last.
+        ReportSection()
+
+        Section {
+          NavigationLink {
+            AboutView()
+          } label: {
+            Label("About \(AppInfo.name)", systemImage: "info.circle")
+          }
         }
       }
       .navigationTitle("Settings")
