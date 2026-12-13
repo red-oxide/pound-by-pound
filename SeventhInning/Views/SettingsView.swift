@@ -66,6 +66,10 @@ struct SettingsView: View {
             NavigationLink("Edit goal & milestones") {
               GoalEditorView(existing: goal, unit: model.unit, suggestedStartKilograms: nil)
             }
+            NavigationLink("Start a new goal") {
+              GoalEditorView(
+                existing: nil, unit: model.unit, suggestedStartKilograms: model.latestKilograms)
+            }
           }
         }
 
@@ -182,6 +186,16 @@ struct SettingsView: View {
           }
         }
 
+        if !model.pastGoals.isEmpty {
+          Section {
+            NavigationLink {
+              PastGoalsView()
+            } label: {
+              LabeledContent("Past goals", value: "\(model.pastGoals.count)")
+            }
+          }
+        }
+
         Section {
           Button("Clear goal", role: .destructive) { confirmingReset = true }
         }
@@ -191,9 +205,9 @@ struct SettingsView: View {
       .confirmationDialog(
         "Clear your goal and milestones?", isPresented: $confirmingReset, titleVisibility: .visible
       ) {
-        Button("Clear goal", role: .destructive) { model.updateGoal(nil) }
+        Button("Clear goal", role: .destructive) { model.replaceGoal(with: nil) }
       } message: {
-        Text("Your weigh-ins stay in Apple Health.")
+        Text("It's kept in Past goals. Your weigh-ins stay in Apple Health.")
       }
     }
   }

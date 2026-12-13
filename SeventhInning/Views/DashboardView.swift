@@ -360,6 +360,10 @@ private struct ProjectionCard: View {
           }
         } else if analysis.milestones.last?.isReached == true {
           Label("Goal reached", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
+          NavigationLink("Set a new goal") {
+            GoalEditorView(
+              existing: nil, unit: unit, suggestedStartKilograms: model.latestKilograms)
+          }
         } else {
           Text("At this pace the goal is more than 3 years out.").foregroundStyle(.secondary)
         }
