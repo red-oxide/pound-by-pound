@@ -103,7 +103,10 @@ final class AppModel {
 
   /// A morning nudge on days without a weigh-in yet.
   var reminderOn: Bool {
-    didSet { settings.set(reminderOn, forKey: Keys.reminderOn); notificationSettingsChanged() }
+    didSet {
+      settings.set(reminderOn, forKey: Keys.reminderOn)
+      notificationSettingsChanged()
+    }
   }
   /// Minutes after midnight for the weigh-in reminder.
   var reminderMinutes: Int {
@@ -114,11 +117,17 @@ final class AppModel {
   }
   /// A summary of the week, once a week.
   var weeklyOn: Bool {
-    didSet { settings.set(weeklyOn, forKey: Keys.weeklyOn); notificationSettingsChanged() }
+    didSet {
+      settings.set(weeklyOn, forKey: Keys.weeklyOn)
+      notificationSettingsChanged()
+    }
   }
   /// 1 is Sunday, as in `Calendar`.
   var weeklyDay: Int {
-    didSet { settings.set(weeklyDay, forKey: Keys.weeklyDay); scheduleNotifications() }
+    didSet {
+      settings.set(weeklyDay, forKey: Keys.weeklyDay)
+      scheduleNotifications()
+    }
   }
   var weeklyMinutes: Int {
     didSet {
@@ -471,7 +480,8 @@ final class AppModel {
       let trigger = UNCalendarNotificationTrigger(
         dateMatching: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire),
         repeats: false)
-      center.add(UNNotificationRequest(identifier: Self.weeklyID, content: content, trigger: trigger))
+      center.add(
+        UNNotificationRequest(identifier: Self.weeklyID, content: content, trigger: trigger))
     }
   }
 
