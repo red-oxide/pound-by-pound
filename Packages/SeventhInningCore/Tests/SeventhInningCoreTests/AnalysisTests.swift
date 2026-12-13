@@ -384,4 +384,29 @@ final class AnalysisTests: XCTestCase {
     assertWeights(milestones, [155 * pound, 160 * pound, 162 * pound])
     XCTAssertEqual(milestones[0].title(mode: .amount, isLoss: false, unit: .pounds), "5 lb gained")
   }
+
+  func testAmountMilestonesGetForecastDatesWithTheAppDefaults() throws {
+    // 230 lb to 190 lb, a milestone every 5 lb; losing about 1.4 lb a week for 9 weeks.
+    let pound = WeightUnit.kilogramsPerPound
+    let samples = (0..<63).map { day -> WeightSample in
+      let noise = day.isMultiple(of: 3) ? 0.6 : (day.isMultiple(of: 2) ? -0.4 : 0.1)
+      return WeightSample(
+        date: date(Double(day)), kilograms: (230 - 0.2 * Double(day) + noise) * pound)
+    }
+    let goal = Goal(
+      startDate: day0, startKilograms: 230 * pound, targetKilograms: 190 * pound,
+      milestoneMode: .amount, milestoneStepKilograms: 5 * pound)
+    for basis in ProgressBasis.allCases {
+      for model in ForecastModel.allCases where model != .curve {
+        let analysis = WeightAnalysis(
+          samples: samples, goal: goal, basis: basis, smoothing: .medium, model: model,
+          projectionWindowDays: 56, now: date(63), calendar: calendar)
+        XCTAssertEqual(analysis.milestones.count, 8)
+        for milestone in analysis.milestones where !milestone.isReached {
+          XCTAssertNotNil(
+            milestone.projectedOn, "\(basis) \(model): \(milestone.id) has no date")
+        }
+      }
+    }
+  }
 }
