@@ -43,6 +43,8 @@ final class AppModel {
   /// a scale. Nothing is read from or written to Apple Health, and the real goal is
   /// left alone.
   private(set) var isSampleMode: Bool
+  /// A milestone reached since the app last looked, to celebrate when it's open.
+  var celebration: Milestone?
   var lastError: String?
 
   var unit: WeightUnit {
@@ -346,6 +348,7 @@ final class AppModel {
       try? await center.add(request)
     }
     defaults.set(Array(notified), forKey: Keys.notified)
+    celebration = newlyReached.last
   }
 }
 

@@ -8,6 +8,7 @@ struct RootView: View {
   @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
+    @Bindable var model = model
     Group {
       if model.goal == nil {
         OnboardingView()
@@ -18,6 +19,11 @@ struct RootView: View {
           Tab("History", systemImage: "list.bullet") { HistoryView() }
           Tab("Settings", systemImage: "gearshape") { SettingsView() }
         }
+      }
+    }
+    .sheet(item: $model.celebration) { milestone in
+      if let goal = model.goal {
+        CelebrationView(goal: goal, milestone: milestone, unit: model.unit)
       }
     }
     .task { await model.refresh() }

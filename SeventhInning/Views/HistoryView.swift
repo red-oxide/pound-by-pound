@@ -88,7 +88,15 @@ struct HistoryView: View {
         ForEach(shown) { sample in
           HStack {
             VStack(alignment: .leading, spacing: 2) {
-              Text(model.unit.format(sample.kilograms)).font(.headline)
+              HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(model.unit.format(sample.kilograms)).font(.headline)
+                if let goal = model.goal, sample.date >= goal.startDate {
+                  Text(BodyWeightPercent.format(goal.bodyWeightChangePercent(at: sample.kilograms)))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel(goal.bodyWeightChangeText(at: sample.kilograms))
+                }
+              }
               Text(
                 sample.date,
                 format: .dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()

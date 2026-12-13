@@ -51,6 +51,20 @@ struct WeightChart: View {
     metric.isMass ? unit.fromKilograms(value) : value
   }
 
+  /// "From 201.4 lb on Sep 12 to 189.2 lb on Dec 13", for VoiceOver.
+  private func summary(of points: [DataPoint]) -> String {
+    guard let first = points.first, let last = points.last else { return "No readings" }
+    func value(_ point: DataPoint) -> String {
+      let number = display(point.value).formatted(.number.precision(.fractionLength(1)))
+      return metric.isMass ? "\(number) \(unit.symbol)" : number
+    }
+    func day(_ point: DataPoint) -> String {
+      point.date.formatted(.dateTime.month(.abbreviated).day())
+    }
+    return
+      "From \(value(first)) on \(day(first)) to \(value(last)) on \(day(last))"
+  }
+
   private var axisLabel: String {
     switch metric {
     case .weight, .leanMass: unit.symbol
@@ -211,7 +225,11 @@ struct WeightChart: View {
               SelectionCard(
                 selection: selection, showsComposition: metric == .weight,
                 bmiCategory: metric == .bmi
-                  ? selection.reading.map { BMICategory(bmi: $0).title } : nil
+                  ? selection.reading.map { BMICategory(bmi: $0).title } : nil,
+                bodyWeight: metric == .weight
+                  ? (selection.trend ?? selection.reading ?? selection.forecast).map {
+                    BodyWeightPercent.format(goal.bodyWeightChangePercent(at: $0))
+                  } : nil
               ) {
                 valueText($0)
               }
@@ -236,6 +254,8 @@ struct WeightChart: View {
         HorizontalScroll(enabled: scrolls, visibleLength: visibleLength, position: $scrollPosition)
       )
       .frame(height: 260)
+      .accessibilityLabel("\(metric.title) chart")
+      .accessibilityValue(summary(of: daily))
       // Every switch opens at the latest weigh-ins, sized for the new range and metric
       // (not the previous one's), with nothing selected.
       .onAppear { scrollToLatest() }
@@ -390,6 +410,8 @@ private struct SelectionCard: View {
   let selection: ChartSelection
   let showsComposition: Bool
   var bmiCategory: String? = nil
+  /// The change since the start as a percent of body weight, on the weight chart.
+  var bodyWeight: String? = nil
   let format: (Double) -> String
 
   var body: some View {
@@ -401,6 +423,7 @@ private struct SelectionCard: View {
       if let trend = selection.trend { row("Trend", format(trend)) }
       if let forecast = selection.forecast { row("Forecast", format(forecast)) }
       if let bmiCategory { row("Category", bmiCategory) }
+      if let bodyWeight { row("Body weight", bodyWeight) }
       if showsComposition, let sample = selection.sample {
         if let fat = sample.bodyFatPercent {
           row("Body fat", "\(fat.formatted(.number.precision(.fractionLength(1))))%")

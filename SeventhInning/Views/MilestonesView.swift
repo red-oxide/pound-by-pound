@@ -7,6 +7,7 @@ import SwiftUI
 struct MilestonesView: View {
   @Environment(AppModel.self) private var model
   @State private var showingHelp = false
+  @State private var sharing: Milestone?
 
   var body: some View {
     NavigationStack {
@@ -16,7 +17,13 @@ struct MilestonesView: View {
             ForEach(model.analysis.milestones) { milestone in
               MilestoneRow(
                 goal: goal, milestone: milestone, unit: model.unit,
-                noDateReason: noDateReason(goal: goal))
+                noDateReason: noDateReason(goal: goal)
+              )
+              .contentShape(Rectangle())
+              .onTapGesture { if milestone.isReached { sharing = milestone } }
+              .accessibilityAction(named: "Share") {
+                if milestone.isReached { sharing = milestone }
+              }
             }
           } footer: {
             Text(footer)
@@ -28,6 +35,11 @@ struct MilestonesView: View {
         Button("How dates work", systemImage: "info.circle") { showingHelp = true }
       }
       .sheet(isPresented: $showingHelp) { MilestoneDatesHelp() }
+      .sheet(item: $sharing) { milestone in
+        if let goal = model.goal {
+          CelebrationView(goal: goal, milestone: milestone, unit: model.unit, celebrate: false)
+        }
+      }
     }
   }
 
@@ -40,7 +52,7 @@ struct MilestonesView: View {
       model.analysis.curveFellBack
       ? " Your curve levels off before your goal, so these dates use Slowing pace." : ""
     return
-      "\(counting) Forecasts use your weigh-ins \(model.forecastWindowPhrase).\(fallback) The range under a date is where it will likely fall. Tap ⓘ for how dates are worked out."
+      "\(counting) Forecasts use your weigh-ins \(model.forecastWindowPhrase).\(fallback) The range under a date is where it will likely fall. Tap a reached milestone to share it. Tap ⓘ for how dates are worked out."
   }
 
   /// Why an unreached milestone has no date, in a few words.
@@ -72,6 +84,9 @@ private struct MilestoneRow: View {
         Text(milestone.title(mode: goal.milestoneMode, isLoss: goal.isLoss, unit: unit)).font(
           .headline)
         Text(unit.format(milestone.targetKilograms)).foregroundStyle(.secondary)
+        Text(goal.bodyWeightChangeText(at: milestone.targetKilograms))
+          .font(.caption)
+          .foregroundStyle(.secondary)
       }
 
       Spacer()
