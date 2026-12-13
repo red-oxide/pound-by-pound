@@ -17,7 +17,8 @@ struct MilestonesView: View {
             ForEach(model.analysis.milestones) { milestone in
               MilestoneRow(
                 goal: goal, milestone: milestone, unit: model.unit,
-                noDateReason: noDateReason(goal: goal))
+                noDateReason: noDateReason(goal: goal)
+              )
               .contentShape(Rectangle())
               .onTapGesture { if milestone.isReached { sharing = milestone } }
               .accessibilityAction(named: "Share") {
