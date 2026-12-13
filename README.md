@@ -11,9 +11,10 @@ An iOS app for tracking weight toward a goal. It sets milestones as percentages 
 
 - **Apple Health**: reads body mass, body fat %, lean body mass and BMI, and saves manual entries back to Health. A HealthKit observer with background delivery refreshes the app (and fires milestone notifications) soon after a scale app syncs a new weigh-in.
 - **Trend weight**: an exponentially smoothed average (the Hacker's Diet trend, adjusted for gaps between weigh-ins), so day-to-day water swings don't decide your progress. Smoothing is light, medium or heavy (20, 10 or 5% a day), or a plain 7-day average. When the scale logs several readings in one day, only the earliest counts. Progress and milestones can go by the trend or by the scale reading itself.
-- **Percentage milestones**, in one of two modes:
+- **Milestones**, in one of three modes:
   - *% of the way to goal*: by default 10, 25, 50, 75 and 90%, then the goal itself.
   - *% of body weight*: by default 5, 10, 15 and 20% of your starting weight; any past the goal are skipped.
+  - *Every set amount*: a milestone every 5 lb (or 2 kg, or any step you choose) from your start, then the goal.
     A milestone counts as reached when the **trend** crosses it, and you get a local notification when that happens.
 - **Forecast**: fitted to your daily weigh-ins from the last 2, 4, 8 or 12 weeks, 6 months, a year, or everything since your start as a straight line, a weighted line (recent weeks count more), slowing (the same percentage every week) or a curve. It gives a projected date, with a likely range, for every unreached milestone and for the goal, and draws a dashed forecast on the chart. With an optional target date, it also shows the pace you need and how many days ahead or behind you are.
 - **Body composition**: chart body fat %, lean mass and BMI alongside weight, and see how the change since your start splits between fat and lean mass.

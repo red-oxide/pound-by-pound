@@ -193,7 +193,8 @@ private struct NextMilestoneCard: View {
           .font(.title2)
           .foregroundStyle(.orange)
         VStack(alignment: .leading) {
-          Text(milestone.title(mode: goal.milestoneMode, isLoss: goal.isLoss)).font(.headline)
+          Text(milestone.title(mode: goal.milestoneMode, isLoss: goal.isLoss, unit: model.unit))
+            .font(.headline)
           Text(model.unit.format(milestone.targetKilograms)).foregroundStyle(.secondary)
         }
         Spacer()

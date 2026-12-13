@@ -360,4 +360,28 @@ final class AnalysisTests: XCTestCase {
     let short = Array(points.prefix(10))
     XCTAssertEqual(Downsample.averaged(short, maxCount: 300), short)
   }
+
+  func testAmountMilestonesEverySetStep() {
+    // 100 kg to 88 kg, a milestone every 5 kg: 95, 90, then the goal.
+    let goal = Goal(
+      startDate: day0, startKilograms: 100, targetKilograms: 88, milestoneMode: .amount,
+      milestoneStepKilograms: 5)
+    let milestones = Milestones.build(
+      goal: goal, readings: [], projection: nil, calendar: calendar)
+    assertWeights(milestones, [95, 90, 88])
+    XCTAssertEqual(milestones[0].kind, .amount(5))
+    XCTAssertEqual(milestones[1].title(mode: .amount, isLoss: true, unit: .kilograms), "10 kg lost")
+    XCTAssertEqual(milestones.last?.kind, .goal)
+  }
+
+  func testAmountMilestonesDefaultToFivePoundsAndWorkForGains() {
+    let pound = WeightUnit.kilogramsPerPound
+    let goal = Goal(
+      startDate: day0, startKilograms: 150 * pound, targetKilograms: 162 * pound,
+      milestoneMode: .amount)
+    let milestones = Milestones.build(
+      goal: goal, readings: [], projection: nil, calendar: calendar)
+    assertWeights(milestones, [155 * pound, 160 * pound, 162 * pound])
+    XCTAssertEqual(milestones[0].title(mode: .amount, isLoss: false, unit: .pounds), "5 lb gained")
+  }
 }

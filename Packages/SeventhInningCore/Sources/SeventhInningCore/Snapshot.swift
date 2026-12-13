@@ -62,7 +62,7 @@ public struct ProgressSnapshot: Codable, Equatable, Sendable {
       startKilograms: goal.startKilograms,
       targetKilograms: goal.targetKilograms,
       currentKilograms: current,
-      nextMilestoneTitle: next?.title(mode: goal.milestoneMode, isLoss: goal.isLoss),
+      nextMilestoneTitle: next?.title(mode: goal.milestoneMode, isLoss: goal.isLoss, unit: unit),
       nextMilestoneKilograms: next?.targetKilograms,
       nextMilestoneProjected: next?.projectedOn,
       goalProjected: analysis.milestones.last?.projectedOn,

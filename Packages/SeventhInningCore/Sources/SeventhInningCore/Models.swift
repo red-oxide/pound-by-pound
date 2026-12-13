@@ -122,6 +122,8 @@ public enum MilestoneMode: String, Codable, CaseIterable, Identifiable, Sendable
   case progressToGoal
   /// Percent of starting body weight lost or gained (5% of body weight…).
   case bodyWeight
+  /// Every set amount lost or gained (every 5 lb…), by `Goal.milestoneStepKilograms`.
+  case amount
 
   public var id: String { rawValue }
 
@@ -129,6 +131,7 @@ public enum MilestoneMode: String, Codable, CaseIterable, Identifiable, Sendable
     switch self {
     case .progressToGoal: [10, 25, 50, 75, 90]
     case .bodyWeight: [5, 10, 15, 20]
+    case .amount: []
     }
   }
 }
@@ -141,6 +144,8 @@ public struct Goal: Codable, Equatable, Sendable {
   public var targetDate: Date?
   public var milestoneMode: MilestoneMode
   public var milestonePercents: [Double]
+  /// The step for `.amount` milestones, in kilograms: a milestone every this much.
+  public var milestoneStepKilograms: Double?
 
   public init(
     startDate: Date,
@@ -148,7 +153,8 @@ public struct Goal: Codable, Equatable, Sendable {
     targetKilograms: Double,
     targetDate: Date? = nil,
     milestoneMode: MilestoneMode = .progressToGoal,
-    milestonePercents: [Double]? = nil
+    milestonePercents: [Double]? = nil,
+    milestoneStepKilograms: Double? = nil
   ) {
     self.startDate = startDate
     self.startKilograms = startKilograms
@@ -156,7 +162,11 @@ public struct Goal: Codable, Equatable, Sendable {
     self.targetDate = targetDate
     self.milestoneMode = milestoneMode
     self.milestonePercents = milestonePercents ?? milestoneMode.defaultPercents
+    self.milestoneStepKilograms = milestoneStepKilograms
   }
+
+  /// 5 lb, the step for `.amount` milestones when none is set.
+  public static let defaultStepKilograms = 5 * WeightUnit.kilogramsPerPound
 
   public var isLoss: Bool { targetKilograms < startKilograms }
 
