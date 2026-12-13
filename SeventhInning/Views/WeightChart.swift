@@ -94,18 +94,39 @@ struct WeightChart: View {
     }
   }
 
+  /// Every metric scrolls over the same dates, from the first reading of any of them to
+  /// today, so switching between them keeps the same dates on screen, and the latest
+  /// view always ends at today even when a metric's last reading is older.
+  private var timeline: (first: Date, latest: Date) {
+    let firsts = model.availableMetrics.compactMap { model.series(for: $0).daily.first?.date }
+    let lasts = model.availableMetrics.compactMap { model.series(for: $0).daily.last?.date }
+    let latest = max(lasts.max() ?? .now, .now)
+    return (min(firsts.min() ?? latest, latest), latest)
+  }
+
+  /// How much of the timeline a range shows at once.
+  private func visibleLength(for range: ChartRange) -> TimeInterval {
+    let (first, latest) = timeline
+    let start = max(range.start(from: latest) ?? first, first)
+    return max(latest.timeIntervalSince(start), 86_400)
+  }
+
+  /// Where the window starts when it ends at today.
+  private func latestWindowStart(for range: ChartRange) -> Date {
+    timeline.latest.addingTimeInterval(-visibleLength(for: range))
+  }
+
   var body: some View {
     let series = model.series(for: metric)
-    let firstDate = series.daily.first?.date ?? .now
-    let lastDate = series.daily.last?.date ?? .now
+    let (firstDate, latest) = timeline
+    let lastDate = series.daily.last?.date ?? latest
     // The range picks how much shows at once; everything before it is a scroll away.
-    let windowStart = max(range.start(from: lastDate) ?? firstDate, firstDate)
-    let visibleLength = max(lastDate.timeIntervalSince(windowStart), 86_400)
+    let visibleLength = self.visibleLength(for: range)
     let forecast = forecastLine(lastDate: lastDate, visibleLength: visibleLength)
     let selection = selectedDate.flatMap {
       details(at: $0, series: series, lastDate: lastDate, forecastEnd: forecast.last?.date)
     }
-    let domainEnd = max(forecast.last?.date ?? lastDate, lastDate).addingTimeInterval(86_400)
+    let domainEnd = max(forecast.last?.date ?? latest, latest).addingTimeInterval(86_400)
     let scrolls = range != .all && domainEnd.timeIntervalSince(firstDate) > visibleLength * 1.05
 
     // About `maxPoints` per screenful, so zooming in still shows each weigh-in.
@@ -134,19 +155,19 @@ struct WeightChart: View {
 
     VStack(alignment: .leading, spacing: 12) {
       if model.availableMetrics.count > 1 {
-        Picker("Metric", selection: $metric) {
+        Picker("Metric", selection: metricSelection) {
           ForEach(model.availableMetrics) { Text($0.title).tag($0) }
         }
         .pickerStyle(.segmented)
       }
 
-      Picker("Range", selection: $range) {
+      Picker("Range", selection: rangeSelection) {
         ForEach(ChartRange.allCases) { Text($0.rawValue).tag($0) }
       }
       .pickerStyle(.segmented)
 
       // Always takes its space, so the chart doesn't shift when it appears.
-      Button("Back to default", systemImage: "arrow.uturn.backward", action: resetView)
+      Button("Back to today", systemImage: "arrow.uturn.forward", action: scrollToLatest)
         .font(.footnote)
         .frame(maxWidth: .infinity, alignment: .trailing)
         .opacity(isDefaultView ? 0 : 1)
@@ -250,17 +271,16 @@ struct WeightChart: View {
       .chartYScale(domain: yDomain)
       .animation(.easeInOut(duration: 0.25), value: yDomain)
       .chartYAxisLabel(axisLabel)
-      .modifier(
-        HorizontalScroll(enabled: scrolls, visibleLength: visibleLength, position: $scrollPosition)
-      )
+      // Always scrollable, so switching range or metric never swaps the chart out and
+      // loses its place; when everything fits, the window is the whole timeline.
+      .chartScrollableAxes(.horizontal)
+      .chartXVisibleDomain(
+        length: scrolls ? visibleLength : domainEnd.timeIntervalSince(firstDate))
+      .chartScrollPosition(x: $scrollPosition)
       .frame(height: 260)
       .accessibilityLabel("\(metric.title) chart")
       .accessibilityValue(summary(of: daily))
-      // Every switch opens at the latest weigh-ins, sized for the new range and metric
-      // (not the previous one's), with nothing selected.
       .onAppear { scrollToLatest() }
-      .onChange(of: range) { scrollToLatest() }
-      .onChange(of: metric) { scrollToLatest() }
       .overlay {
         if daily.isEmpty {
           Text("No \(metric.title.lowercased()) readings yet")
@@ -321,34 +341,39 @@ struct WeightChart: View {
     }
   }
 
-  /// Shows the latest weigh-ins, at the right of the window.
-  /// Where the visible window starts when it shows the latest weigh-ins, for the
-  /// current range and metric.
-  private var latestWindowStart: Date {
-    let series = model.series(for: metric)
-    let firstDate = series.daily.first?.date ?? .now
-    let lastDate = series.daily.last?.date ?? .now
-    let windowStart = max(range.start(from: lastDate) ?? firstDate, firstDate)
-    let visibleLength = max(lastDate.timeIntervalSince(windowStart), 86_400)
-    return lastDate.addingTimeInterval(-visibleLength)
+  /// Picking a metric keeps the range and goes to today, with nothing selected.
+  private var metricSelection: Binding<BodyMetric> {
+    Binding(
+      get: { metric },
+      set: { newMetric in
+        // Set together, so the chart never draws the new metric at the old place.
+        selectedDate = nil
+        scrollPosition = latestWindowStart(for: range)
+        metric = newMetric
+      })
+  }
+
+  /// Picking a range sizes the window for it, ending at today.
+  private var rangeSelection: Binding<ChartRange> {
+    Binding(
+      get: { range },
+      set: { newRange in
+        selectedDate = nil
+        scrollPosition = latestWindowStart(for: newRange)
+        range = newRange
+      })
   }
 
   private func scrollToLatest() {
     selectedDate = nil
-    scrollPosition = latestWindowStart
+    scrollPosition = latestWindowStart(for: range)
   }
 
-  /// Weight over 3 months at the latest weigh-ins. (A touch selection ends when the
-  /// finger lifts, so it doesn't count; otherwise the button would flicker in mid-drag.)
+  /// Showing today. (A touch selection ends when the finger lifts, so it doesn't count;
+  /// otherwise the button would flicker in mid-drag.)
   private var isDefaultView: Bool {
-    metric == .weight && range == .quarter
-      && abs(scrollPosition.timeIntervalSince(latestWindowStart)) < 86_400
-  }
-
-  private func resetView() {
-    metric = .weight
-    range = .quarter
-    scrollToLatest()
+    range == .all
+      || abs(scrollPosition.timeIntervalSince(latestWindowStart(for: range))) < 86_400
   }
 
   /// The y range for the values on screen, padded a little, plus the goal and next
@@ -371,24 +396,6 @@ struct WeightChart: View {
     let bottom = ((low - padding) / step).rounded(.down) * step
     let top = ((high + padding) / step).rounded(.up) * step
     return bottom...top
-  }
-}
-
-/// Lets the chart scroll sideways through history, showing `visibleLength` at a time.
-private struct HorizontalScroll: ViewModifier {
-  let enabled: Bool
-  let visibleLength: TimeInterval
-  @Binding var position: Date
-
-  func body(content: Content) -> some View {
-    if enabled {
-      content
-        .chartScrollableAxes(.horizontal)
-        .chartXVisibleDomain(length: visibleLength)
-        .chartScrollPosition(x: $position)
-    } else {
-      content
-    }
   }
 }
 
