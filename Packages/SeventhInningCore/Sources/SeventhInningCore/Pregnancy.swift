@@ -31,7 +31,9 @@ public struct Pregnancy: Codable, Identifiable, Equatable, Sendable {
   public static let fullTermWeeks = 40.0
 
   /// The first day of the last period, where pregnancy weeks are counted from.
-  public var startDate: Date { dueDate.addingTimeInterval(-Self.fullTermWeeks * Self.secondsPerWeek) }
+  public var startDate: Date {
+    dueDate.addingTimeInterval(-Self.fullTermWeeks * Self.secondsPerWeek)
+  }
 
   /// The date it ended, or the due date while it's still going.
   public var expectedEnd: Date { endDate ?? dueDate }

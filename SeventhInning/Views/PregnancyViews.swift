@@ -220,9 +220,11 @@ struct PregnancyEditor: View {
       Section {
         LabeledContent("Weight before") {
           HStack {
-            TextField(unit.symbol, value: $preWeight, format: .number.precision(.fractionLength(0...1)))
-              .keyboardType(.decimalPad)
-              .multilineTextAlignment(.trailing)
+            TextField(
+              unit.symbol, value: $preWeight, format: .number.precision(.fractionLength(0...1))
+            )
+            .keyboardType(.decimalPad)
+            .multilineTextAlignment(.trailing)
             Text(unit.symbol).foregroundStyle(.secondary)
           }
         }
@@ -335,7 +337,8 @@ struct PregnancyDetail: View {
         }
         LabeledContent("Weight before", value: unit.format(pregnancy.prePregnancyKilograms))
         if let last {
-          LabeledContent("Highest", value: unit.format(weighIns.map(\.kilograms).max() ?? last.kilograms))
+          LabeledContent(
+            "Highest", value: unit.format(weighIns.map(\.kilograms).max() ?? last.kilograms))
           LabeledContent(
             "Gain by the last weigh-in",
             value: unit.formatDelta(
@@ -370,15 +373,21 @@ struct PregnancyDetail: View {
         }
       }
     }
-    .navigationTitle("Pregnancy, due \(pregnancy.dueDate.formatted(.dateTime.month(.abbreviated).year()))")
+    .navigationTitle(
+      "Pregnancy, due \(pregnancy.dueDate.formatted(.dateTime.month(.abbreviated).year()))"
+    )
     .navigationBarTitleDisplayMode(.inline)
   }
 
   /// The last weigh-in of each pregnancy week.
-  private func weeklyGains(_ samples: [WeightSample]) -> [(week: Int, kilograms: Double, date: Date)] {
+  private func weeklyGains(_ samples: [WeightSample]) -> [(
+    week: Int, kilograms: Double, date: Date
+  )] {
     var byWeek: [Int: WeightSample] = [:]
     for sample in samples { byWeek[pregnancy.weekNumber(at: sample.date)] = sample }
-    return byWeek.keys.sorted().map { (week: $0, kilograms: byWeek[$0]!.kilograms, date: byWeek[$0]!.date) }
+    return byWeek.keys.sorted().map {
+      (week: $0, kilograms: byWeek[$0]!.kilograms, date: byWeek[$0]!.date)
+    }
   }
 }
 
@@ -395,7 +404,9 @@ struct PregnancySection: View {
         } label: {
           LabeledContent(
             "Pregnancy",
-            value: "Week \(active.weekNumber(at: .now)) · due \(active.dueDate.formatted(.dateTime.month(.abbreviated).day()))")
+            value:
+              "Week \(active.weekNumber(at: .now)) · due \(active.dueDate.formatted(.dateTime.month(.abbreviated).day()))"
+          )
         }
       } else {
         NavigationLink("Track a pregnancy") {

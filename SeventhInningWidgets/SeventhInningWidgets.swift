@@ -412,9 +412,12 @@ struct PregnancyWidgetView: View {
             .minimumScaleFactor(0.7)
         }
         if let inRange {
-          Label(inRange ? "In range" : "Outside range", systemImage: inRange ? "checkmark.circle" : "info.circle")
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(inRange ? Color.green : Palette.accent)
+          Label(
+            inRange ? "In range" : "Outside range",
+            systemImage: inRange ? "checkmark.circle" : "info.circle"
+          )
+          .font(.caption2.weight(.semibold))
+          .foregroundStyle(inRange ? Color.green : Palette.accent)
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

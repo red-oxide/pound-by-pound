@@ -182,9 +182,9 @@ struct WeightChart: View {
             [DataPoint(date: $0.date, value: $0.low), DataPoint(date: $0.date, value: $0.high)]
           }
         }).flatMap { $0 }.filter {
-        $0.date >= shownStart && $0.date <= shownEnd
-      }
-      .map { display($0.value) },
+          $0.date >= shownStart && $0.date <= shownEnd
+        }
+        .map { display($0.value) },
       // Make room for the goal and milestone lines only around today, not when
       // scrolled back through older history.
       includeGoalLines: shownEnd >= lastDate)

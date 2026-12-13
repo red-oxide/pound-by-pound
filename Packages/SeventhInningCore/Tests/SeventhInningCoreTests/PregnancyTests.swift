@@ -9,7 +9,9 @@ final class PregnancyTests: XCTestCase {
   private let due = Date(timeIntervalSince1970: 1_790_000_000)
   private let week = 7 * 86_400.0
 
-  private func pregnancy(kilograms: Double = 65, heightSquared: Double? = 1.65 * 1.65, twins: Bool = false)
+  private func pregnancy(
+    kilograms: Double = 65, heightSquared: Double? = 1.65 * 1.65, twins: Bool = false
+  )
     -> Pregnancy
   {
     Pregnancy(
