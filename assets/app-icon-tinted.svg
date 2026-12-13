@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-FileCopyrightText: 2026 Chris Palmer <chris@red-oxide.org>
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+<!-- Pound by Pound app icon, tinted variant (grayscale): "lb" in a progress ring, the unfilled part
+     stitched like a baseball seam. Full-bleed 1024×1024; iOS rounds the corners. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#000000"/>
+  <circle cx="512" cy="512" r="330" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="56"/>
+  <circle cx="512" cy="512" r="330" fill="none" stroke="#FFFFFF" stroke-width="56" stroke-linecap="round" stroke-dasharray="1452 3000" transform="rotate(-90 512 512)"/>
+  <g fill="none" stroke="#9A9A9A" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M164 553 L186 564 L204 547"/>
+    <path d="M163 480 L182 495 L203 482"/>
+    <path d="M178 408 L193 427 L216 419"/>
+    <path d="M207 341 L218 362 L242 359"/>
+    <path d="M249 281 L255 304 L280 307"/>
+    <path d="M303 231 L304 256 L327 263"/>
+    <path d="M366 194 L362 218 L383 230"/>
+    <path d="M435 170 L426 193 L445 209"/>
+  </g>
+  <g fill="none" stroke="#FFFFFF" stroke-width="64" stroke-linecap="round">
+    <line x1="374" y1="377" x2="374" y2="647"/>
+    <line x1="494" y1="377" x2="494" y2="647"/>
+    <circle cx="572" cy="569" r="78"/>
+  </g>
+</svg>

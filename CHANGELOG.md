@@ -49,3 +49,6 @@ starting at 0 (26.0.0, then 26.0.1 for a fix, 26.1.0, and 27.0.0 in January).
   milestones, charts with trend and goal lines, a table of weigh-ins) and/or a
   CSV spreadsheet, for any date range and with the columns you pick. Email it
   to yourself or share and save it anywhere.
+- Dark and tinted app icons for iOS 18 Home Screens.
+- Your goal and settings sync through iCloud, so they come back on a new phone
+  or after reinstalling. Weigh-ins stay in Apple Health as before.

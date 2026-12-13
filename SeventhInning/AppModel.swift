@@ -21,6 +21,8 @@ final class AppModel {
     static let healthRequested = "healthAuthorizationRequested"
     static let notified = "notifiedMilestones"
     static let sampleMode = "sampleMode"
+    /// Kept in iCloud too, so they survive a new phone or a reinstall.
+    static let synced: Set<String> = [goal, unit, window, basis, smoothing, model]
   }
 
   @ObservationIgnored private let health = HealthKitService()
@@ -33,6 +35,8 @@ final class AppModel {
   /// Metrics the scale has actually recorded, so a weight-only scale shows no empty tabs.
   private(set) var availableMetrics: [BodyMetric] = [.weight]
   @ObservationIgnored private let defaults = UserDefaults.standard
+  /// Created first, so settings from iCloud are in place before they're read.
+  @ObservationIgnored private let settings = SyncedSettings(keys: Keys.synced)
 
   private(set) var samples: [WeightSample] = []
   private(set) var analysis = WeightAnalysis(samples: [], goal: nil)
@@ -49,7 +53,7 @@ final class AppModel {
 
   var unit: WeightUnit {
     didSet {
-      defaults.set(unit.rawValue, forKey: Keys.unit)
+      settings.set(unit.rawValue, forKey: Keys.unit)
       updateWidgets()
     }
   }
@@ -57,7 +61,7 @@ final class AppModel {
   /// Whether progress and milestones go by the scale reading or the trend weight.
   var progressBasis: ProgressBasis {
     didSet {
-      defaults.set(progressBasis.rawValue, forKey: Keys.basis)
+      settings.set(progressBasis.rawValue, forKey: Keys.basis)
       recompute()
       markReachedAsNotified()
     }
@@ -66,7 +70,7 @@ final class AppModel {
   /// How strongly the trend weight smooths daily weigh-ins.
   var trendSmoothing: TrendSmoothing {
     didSet {
-      defaults.set(trendSmoothing.rawValue, forKey: Keys.smoothing)
+      settings.set(trendSmoothing.rawValue, forKey: Keys.smoothing)
       recompute()
       markReachedAsNotified()
     }
@@ -75,7 +79,7 @@ final class AppModel {
   /// The shape of the forecast: a line, a weighted line, slowing or a curve.
   var forecastModel: ForecastModel {
     didSet {
-      defaults.set(forecastModel.rawValue, forKey: Keys.model)
+      settings.set(forecastModel.rawValue, forKey: Keys.model)
       recompute()
     }
   }
@@ -84,7 +88,7 @@ final class AppModel {
   /// `WeightAnalysis.sinceStartWindow` (0) looks back to the goal's start.
   var projectionWindowDays: Int {
     didSet {
-      defaults.set(projectionWindowDays, forKey: Keys.window)
+      settings.set(projectionWindowDays, forKey: Keys.window)
       recompute()
     }
   }
@@ -110,6 +114,41 @@ final class AppModel {
       loadSampleData()
     } else {
       goal = Self.savedGoal(in: defaults)
+    }
+    settings.observe { [weak self] changed in self?.settingsChangedElsewhere(changed) }
+  }
+
+  /// Another device changed a synced setting: show it here too.
+  private func settingsChangedElsewhere(_ changed: Set<String>) {
+    guard !changed.isEmpty else { return }
+    if let value = defaults.string(forKey: Keys.unit).flatMap(WeightUnit.init(rawValue:)),
+      value != unit
+    {
+      unit = value
+    }
+    if let value = defaults.string(forKey: Keys.basis).flatMap(ProgressBasis.init(rawValue:)),
+      value != progressBasis
+    {
+      progressBasis = value
+    }
+    if let value = defaults.string(forKey: Keys.smoothing).flatMap(TrendSmoothing.init(rawValue:)),
+      value != trendSmoothing
+    {
+      trendSmoothing = value
+    }
+    if let value = defaults.string(forKey: Keys.model).flatMap(ForecastModel.init(rawValue:)),
+      value != forecastModel
+    {
+      forecastModel = value
+    }
+    if defaults.object(forKey: Keys.window) != nil,
+      defaults.integer(forKey: Keys.window) != projectionWindowDays
+    {
+      projectionWindowDays = defaults.integer(forKey: Keys.window)
+    }
+    if changed.contains(Keys.goal), !isSampleMode {
+      goal = Self.savedGoal(in: defaults)
+      recompute()
     }
   }
 
@@ -233,9 +272,9 @@ final class AppModel {
       return
     }
     if let newGoal, let data = try? JSONEncoder().encode(newGoal) {
-      defaults.set(data, forKey: Keys.goal)
+      settings.set(data, forKey: Keys.goal)
     } else {
-      defaults.removeObject(forKey: Keys.goal)
+      settings.set(nil, forKey: Keys.goal)
     }
     recompute()
     // Don't celebrate milestones that were already behind you when the goal was set.
