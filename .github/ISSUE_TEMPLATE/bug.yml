@@ -1,0 +1,48 @@
+# SPDX-FileCopyrightText: 2026 Chris Palmer <chris@red-oxide.org>
+# SPDX-License-Identifier: MPL-2.0
+
+name: Report a problem
+description: Something in the app is wrong, broken or confusing.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Issues here are public, so leave out your weight
+        and other health data unless you're happy to share them.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be reproduced?
+      description: The steps that lead to it, if you know them.
+      placeholder: |
+        1. Open Trends
+        2. Pick Body fat
+        3. …
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Settings → About shows it. Filled in when you report from the app.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and iOS version
+      description: Filled in when you report from the app.
+  - type: dropdown
+    id: settings
+    attributes:
+      label: Does it happen with the default settings?
+      options:
+        - I haven't checked
+        - "Yes"
+        - "No, only with my settings"

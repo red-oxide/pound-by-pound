@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Chris Palmer <chris@red-oxide.org>
+# SPDX-License-Identifier: MPL-2.0
+
+blank_issues_enabled: true
+contact_links:
+  - name: Email the developer
+    url: mailto:chris@red-oxide.org
+    about: For anything you'd rather not post publicly.

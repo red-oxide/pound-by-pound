@@ -26,3 +26,6 @@ starting at 0 (26.0.0, then 26.0.1 for a fix, 26.1.0, and 27.0.0 in January).
   trend smooths (light, medium, heavy or a 7-day average) and the forecast's
   shape (straight line, weighted line, slowing or curve), with a likely date
   range for each milestone.
+- An About screen (version, privacy policy, source code, license) and ways
+  to report a problem or suggest a feature, with the app version and device
+  filled in.
