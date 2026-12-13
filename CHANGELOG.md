@@ -35,3 +35,8 @@ starting at 0 (26.0.0, then 26.0.1 for a fix, 26.1.0, and 27.0.0 in January).
   when the last weigh-in is two weeks old or more.
 - A health disclaimer, and warnings when a target date needs more than 2 lb (or
   1% of body weight) a week or the goal weight is below a healthy BMI.
+- A celebration with confetti when a milestone is reached, and a card to share
+  it that shows how far you've come but not your weight. Tap any reached
+  milestone to share it later.
+- Larger text and VoiceOver: the big number grows with text size, cards stack
+  at the largest sizes, and the chart has a spoken summary.
