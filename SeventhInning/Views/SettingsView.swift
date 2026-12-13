@@ -4,6 +4,20 @@
 import SeventhInningCore
 import SwiftUI
 
+/// A time of day as minutes after midnight, for a time picker.
+private func minutesBinding(_ minutes: Binding<Int>) -> Binding<Date> {
+  Binding(
+    get: {
+      Calendar.current.date(
+        bySettingHour: minutes.wrappedValue / 60, minute: minutes.wrappedValue % 60, second: 0,
+        of: .now) ?? .now
+    },
+    set: { date in
+      let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+      minutes.wrappedValue = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+    })
+}
+
 struct SettingsView: View {
   @Environment(AppModel.self) private var model
   @State private var confirmingReset = false
@@ -103,6 +117,32 @@ struct SettingsView: View {
           } footer: {
             Text("You're trying the app with made-up weigh-ins. Your own goal is kept.")
           }
+        }
+
+        Section {
+          Toggle("Weigh-in reminder", isOn: $model.reminderOn)
+          if model.reminderOn {
+            DatePicker(
+              "Time", selection: minutesBinding($model.reminderMinutes),
+              displayedComponents: .hourAndMinute)
+          }
+          Toggle("Weekly summary", isOn: $model.weeklyOn)
+          if model.weeklyOn {
+            Picker("Day", selection: $model.weeklyDay) {
+              ForEach(1...7, id: \.self) { weekday in
+                Text(Calendar.current.weekdaySymbols[weekday - 1]).tag(weekday)
+              }
+            }
+            DatePicker(
+              "Time", selection: minutesBinding($model.weeklyMinutes),
+              displayedComponents: .hourAndMinute)
+          }
+        } header: {
+          Text("Reminders")
+        } footer: {
+          Text(
+            "The reminder only comes on days you haven't weighed in yet. The summary shows your week's change, your body weight change since the start, and your next milestone."
+          )
         }
 
         Section {
