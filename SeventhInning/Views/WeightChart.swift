@@ -125,6 +125,12 @@ struct WeightChart: View {
       }
       .pickerStyle(.segmented)
 
+      if !isDefaultView {
+        Button("Back to default", systemImage: "arrow.uturn.backward", action: resetView)
+          .font(.footnote)
+          .frame(maxWidth: .infinity, alignment: .trailing)
+      }
+
       Chart {
         ForEach(daily, id: \.date) { point in
           PointMark(
@@ -205,9 +211,11 @@ struct WeightChart: View {
         HorizontalScroll(enabled: scrolls, visibleLength: visibleLength, position: $scrollPosition)
       )
       .frame(height: 260)
-      .onAppear { scrollToLatest(lastDate: lastDate, visibleLength: visibleLength) }
-      .onChange(of: range) { scrollToLatest(lastDate: lastDate, visibleLength: visibleLength) }
-      .onChange(of: metric) { scrollToLatest(lastDate: lastDate, visibleLength: visibleLength) }
+      // Every switch opens at the latest weigh-ins, sized for the new range and metric
+      // (not the previous one's), with nothing selected.
+      .onAppear { scrollToLatest() }
+      .onChange(of: range) { scrollToLatest() }
+      .onChange(of: metric) { scrollToLatest() }
       .overlay {
         if daily.isEmpty {
           Text("No \(metric.title.lowercased()) readings yet")
@@ -269,8 +277,33 @@ struct WeightChart: View {
   }
 
   /// Shows the latest weigh-ins, at the right of the window.
-  private func scrollToLatest(lastDate: Date, visibleLength: TimeInterval) {
-    scrollPosition = lastDate.addingTimeInterval(-visibleLength)
+  /// Where the visible window starts when it shows the latest weigh-ins, for the
+  /// current range and metric.
+  private var latestWindowStart: Date {
+    let series = model.series(for: metric)
+    let firstDate = series.daily.first?.date ?? .now
+    let lastDate = series.daily.last?.date ?? .now
+    let windowStart = max(range.start(from: lastDate) ?? firstDate, firstDate)
+    let visibleLength = max(lastDate.timeIntervalSince(windowStart), 86_400)
+    return lastDate.addingTimeInterval(-visibleLength)
+  }
+
+  private func scrollToLatest() {
+    selectedDate = nil
+    scrollPosition = latestWindowStart
+  }
+
+  /// Weight over 3 months at the latest weigh-ins. (A touch selection ends when the
+  /// finger lifts, so it doesn't count; otherwise the button would flicker in mid-drag.)
+  private var isDefaultView: Bool {
+    metric == .weight && range == .quarter
+      && abs(scrollPosition.timeIntervalSince(latestWindowStart)) < 86_400
+  }
+
+  private func resetView() {
+    metric = .weight
+    range = .quarter
+    scrollToLatest()
   }
 
   /// The y range for the values on screen, padded a little, plus the goal and next
