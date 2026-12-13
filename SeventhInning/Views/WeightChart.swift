@@ -27,30 +27,20 @@ struct WeightChart: View {
     }
   }
 
-  let samples: [WeightSample]
-  let analysis: WeightAnalysis
+  @Environment(AppModel.self) private var model
   let goal: Goal
-  let unit: WeightUnit
+
+  /// The most points drawn per series: plenty for a phone-wide chart, and few enough
+  /// that switching metric or range stays quick with years of weigh-ins.
+  private let maxPoints = 300
+
+  private var analysis: WeightAnalysis { model.analysis }
+  private var unit: WeightUnit { model.unit }
 
   @State private var metric: BodyMetric = .weight
   @State private var range: ChartRange = .quarter
   @State private var showForecast = true
 
-  /// Metrics the scale has actually recorded, so a weight-only scale shows no empty tabs.
-  private var availableMetrics: [BodyMetric] {
-    BodyMetric.allCases.filter { m in m == .weight || samples.contains { m.value(of: $0) != nil } }
-  }
-
-  private var daily: [DataPoint] {
-    metric == .weight ? analysis.daily : DailyValues.earliestPerDay(samples, metric: metric)
-  }
-
-  private var trend: [DataPoint] {
-    metric == .weight ? analysis.trend : Trend.smoothed(daily, smoothing: analysis.smoothing)
-  }
-
-  private var lastDate: Date { daily.last?.date ?? .now }
-  private var startDate: Date { range.start(from: lastDate) ?? daily.first?.date ?? lastDate }
 
   private func display(_ value: Double) -> Double {
     metric.isMass ? unit.fromKilograms(value) : value
@@ -68,7 +58,7 @@ struct WeightChart: View {
 
   /// Projection drawn from the latest reading to the goal, capped so a slow pace doesn't
   /// squash the history into a sliver.
-  private var forecastLine: [DataPoint] {
+  private func forecastLine(lastDate: Date, startDate: Date) -> [DataPoint] {
     guard showsGoal, showForecast, let projection = analysis.projection,
       !analysis.isTrendingAway(from: goal)
     else { return [] }
@@ -86,13 +76,19 @@ struct WeightChart: View {
   }
 
   var body: some View {
-    let visibleDaily = daily.filter { $0.date >= startDate }
-    let visibleTrend = trend.filter { $0.date >= startDate }
+    let series = model.series(for: metric)
+    let lastDate = series.daily.last?.date ?? .now
+    let startDate = range.start(from: lastDate) ?? series.daily.first?.date ?? lastDate
+    let visibleDaily = Downsample.averaged(
+      series.daily.filter { $0.date >= startDate }, maxCount: maxPoints)
+    let visibleTrend = Downsample.averaged(
+      series.trend.filter { $0.date >= startDate }, maxCount: maxPoints)
+    let forecast = forecastLine(lastDate: lastDate, startDate: startDate)
 
     VStack(alignment: .leading, spacing: 12) {
-      if availableMetrics.count > 1 {
+      if model.availableMetrics.count > 1 {
         Picker("Metric", selection: $metric) {
-          ForEach(availableMetrics) { Text($0.title).tag($0) }
+          ForEach(model.availableMetrics) { Text($0.title).tag($0) }
         }
         .pickerStyle(.segmented)
       }
@@ -123,7 +119,7 @@ struct WeightChart: View {
           .foregroundStyle(.blue)
         }
 
-        ForEach(forecastLine, id: \.date) { point in
+        ForEach(forecast, id: \.date) { point in
           LineMark(
             x: .value("Date", point.date),
             y: .value(metric.title, display(point.value)),

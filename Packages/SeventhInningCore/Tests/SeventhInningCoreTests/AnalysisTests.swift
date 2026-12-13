@@ -346,4 +346,18 @@ final class AnalysisTests: XCTestCase {
     XCTAssertLessThan(pace, -0.15, "Includes the faster first month")
     XCTAssertGreaterThan(pace, -0.3)
   }
+
+  func testDownsampleAveragesAndKeepsTheLastPoint() {
+    let points = (0..<1000).map { DataPoint(date: date(Double($0)), value: Double($0)) }
+    let thinned = Downsample.averaged(points, maxCount: 300)
+    XCTAssertLessThanOrEqual(thinned.count, 300)
+    XCTAssertEqual(thinned.last, points.last)
+    // Each chunk of 4 consecutive values averages to its middle: 1.5, 5.5, ...
+    XCTAssertEqual(thinned[0].value, 1.5, accuracy: 1e-9)
+    XCTAssertEqual(thinned[1].value, 5.5, accuracy: 1e-9)
+    XCTAssertEqual(zip(thinned, thinned.dropFirst()).allSatisfy { $0.date < $1.date }, true)
+    // Short series come back untouched.
+    let short = Array(points.prefix(10))
+    XCTAssertEqual(Downsample.averaged(short, maxCount: 300), short)
+  }
 }

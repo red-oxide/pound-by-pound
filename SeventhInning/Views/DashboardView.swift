@@ -20,8 +20,7 @@ struct DashboardView: View {
             ProjectionCard(goal: goal)
             CompositionCard(goal: goal)
             Card("Trends") {
-              WeightChart(
-                samples: model.samples, analysis: model.analysis, goal: goal, unit: model.unit)
+              WeightChart(goal: goal)
             }
           } else {
             ContentUnavailableView {
