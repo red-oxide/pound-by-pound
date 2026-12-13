@@ -11,9 +11,18 @@ enum HistoryRange: Hashable {
   case thisYear
   case custom
 
-  static let presets: [(range: HistoryRange, title: String)] = [
-    (.all, "All"), (.lastDays(7), "Last 7 days"), (.lastDays(30), "Last 30 days"),
-    (.lastDays(90), "Last 90 days"), (.thisYear, "This year"),
+  struct Preset: Identifiable {
+    let range: HistoryRange
+    let title: String
+    var id: HistoryRange { range }
+  }
+
+  static let presets = [
+    Preset(range: .all, title: "All"),
+    Preset(range: .lastDays(7), title: "Last 7 days"),
+    Preset(range: .lastDays(30), title: "Last 30 days"),
+    Preset(range: .lastDays(90), title: "Last 90 days"),
+    Preset(range: .thisYear, title: "This year"),
   ]
 }
 
@@ -127,7 +136,7 @@ struct HistoryView: View {
         ToolbarItem(placement: .topBarLeading) {
           Menu {
             Picker("Show", selection: $range) {
-              ForEach(HistoryRange.presets, id: \.range) { preset in
+              ForEach(HistoryRange.presets) { preset in
                 Text(preset.title).tag(preset.range)
               }
             }
