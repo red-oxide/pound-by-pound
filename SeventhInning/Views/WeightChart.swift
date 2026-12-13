@@ -45,6 +45,13 @@ struct WeightChart: View {
   @State private var showForecast = true
   /// The left edge of the visible window while scrolling through history.
   @State private var scrollPosition = Date.now
+  /// How much a pinch has zoomed to, overriding the range; nil when not zoomed.
+  @State private var zoomLength: TimeInterval?
+  /// The window's length and middle when the current pinch began.
+  @State private var pinchStart: (length: TimeInterval, middle: Date)?
+
+  /// Zoomed in no further than a week.
+  private let shortestWindow: TimeInterval = 7 * 86_400
   /// Where a finger is on the chart, while touching it.
   @State private var selectedDate: Date?
 
@@ -158,18 +165,23 @@ struct WeightChart: View {
     timeline.latest.addingTimeInterval(-visibleLength(for: range))
   }
 
+  /// The window's length now: the pinch zoom if there is one, otherwise the range's.
+  private var currentLength: TimeInterval { zoomLength ?? visibleLength(for: range) }
+
   var body: some View {
     let series = model.series(for: metric)
     let (firstDate, latest) = timeline
     let lastDate = series.daily.last?.date ?? latest
     // The range picks how much shows at once; everything before it is a scroll away.
-    let visibleLength = self.visibleLength(for: range)
+    let visibleLength = currentLength
     let forecast = forecastLine(lastDate: lastDate, visibleLength: visibleLength)
     let selection = selectedDate.flatMap {
       details(at: $0, series: series, lastDate: lastDate, forecastEnd: forecast.last?.date)
     }
     let domainEnd = max(forecast.last?.date ?? latest, latest).addingTimeInterval(86_400)
-    let scrolls = range != .all && domainEnd.timeIntervalSince(firstDate) > visibleLength * 1.05
+    let scrolls =
+      (range != .all || zoomLength != nil)
+      && domainEnd.timeIntervalSince(firstDate) > visibleLength * 1.05
 
     // About `maxPoints` per screenful, so zooming in still shows each weigh-in.
     let screens = max(domainEnd.timeIntervalSince(firstDate) / visibleLength, 1)
@@ -369,6 +381,26 @@ struct WeightChart: View {
         length: scrolls ? visibleLength : domainEnd.timeIntervalSince(firstDate)
       )
       .chartScrollPosition(x: $scrollPosition)
+      // Pinch to zoom: spread to see fewer days, pinch to see more, around the middle.
+      .simultaneousGesture(
+        MagnifyGesture()
+          .onChanged { value in
+            let start =
+              pinchStart
+              ?? (visibleLength, scrollPosition.addingTimeInterval(visibleLength / 2))
+            if pinchStart == nil { pinchStart = start }
+            zoom(
+              to: start.length / value.magnification, around: start.middle,
+              first: firstDate, end: domainEnd)
+          }
+          .onEnded { _ in pinchStart = nil }
+      )
+      .accessibilityZoomAction { action in
+        let middle = scrollPosition.addingTimeInterval(visibleLength / 2)
+        zoom(
+          to: action.direction == .zoomIn ? visibleLength / 1.5 : visibleLength * 1.5,
+          around: middle, first: firstDate, end: domainEnd)
+      }
       .frame(height: 260)
       .accessibilityLabel("\(metric.title) chart")
       .accessibilityValue(summary(of: daily))
@@ -433,14 +465,15 @@ struct WeightChart: View {
     }
   }
 
-  /// Picking a metric keeps the range and goes to today, with nothing selected.
+  /// Picking a metric keeps the range and any zoom, and goes to today, with nothing
+  /// selected.
   private var metricSelection: Binding<BodyMetric> {
     Binding(
       get: { metric },
       set: { newMetric in
         // Set together, so the chart never draws the new metric at the old place.
         selectedDate = nil
-        scrollPosition = latestWindowStart(for: range)
+        scrollPosition = timeline.latest.addingTimeInterval(-currentLength)
         metric = newMetric
       })
   }
@@ -451,21 +484,36 @@ struct WeightChart: View {
       get: { range },
       set: { newRange in
         selectedDate = nil
+        zoomLength = nil
         scrollPosition = latestWindowStart(for: newRange)
         range = newRange
       })
   }
 
+  /// Back to the range's own zoom, ending at today.
   private func scrollToLatest() {
     selectedDate = nil
+    zoomLength = nil
     scrollPosition = latestWindowStart(for: range)
   }
 
-  /// Showing today. (A touch selection ends when the finger lifts, so it doesn't count;
-  /// otherwise the button would flicker in mid-drag.)
+  /// Sets the window to `length` (between a week and the whole timeline), keeping
+  /// `middle` in the middle where it can.
+  private func zoom(to length: TimeInterval, around middle: Date, first: Date, end: Date) {
+    let whole = end.timeIntervalSince(first)
+    let length = min(max(length, shortestWindow), whole)
+    selectedDate = nil
+    zoomLength = length
+    let start = middle.addingTimeInterval(-length / 2)
+    scrollPosition = min(max(start, first), end.addingTimeInterval(-length))
+  }
+
+  /// Showing today at the range's own zoom. (A touch selection ends when the finger
+  /// lifts, so it doesn't count; otherwise the button would flicker in mid-drag.)
   private var isDefaultView: Bool {
-    range == .all
-      || abs(scrollPosition.timeIntervalSince(latestWindowStart(for: range))) < 86_400
+    zoomLength == nil
+      && (range == .all
+        || abs(scrollPosition.timeIntervalSince(latestWindowStart(for: range))) < 86_400)
   }
 
   /// The y range for the values on screen, padded a little, plus the goal and next
