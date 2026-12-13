@@ -41,7 +41,6 @@ struct WeightChart: View {
   @State private var range: ChartRange = .quarter
   @State private var showForecast = true
 
-
   private func display(_ value: Double) -> Double {
     metric.isMass ? unit.fromKilograms(value) : value
   }

@@ -84,7 +84,8 @@ public enum Downsample {
       let value = chunk.map(\.value).reduce(0, +)
       let count = Double(chunk.count)
       result.append(
-        DataPoint(date: Date(timeIntervalSinceReferenceDate: seconds / count), value: value / count))
+        DataPoint(date: Date(timeIntervalSinceReferenceDate: seconds / count), value: value / count)
+      )
       start += size
     }
     result.append(last)
