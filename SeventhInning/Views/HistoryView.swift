@@ -4,14 +4,79 @@
 import SeventhInningCore
 import SwiftUI
 
+/// Which weigh-ins History shows.
+enum HistoryRange: Hashable {
+  case all
+  case lastDays(Int)
+  case thisYear
+  case custom
+
+  static let presets: [(range: HistoryRange, title: String)] = [
+    (.all, "All"), (.lastDays(7), "Last 7 days"), (.lastDays(30), "Last 30 days"),
+    (.lastDays(90), "Last 90 days"), (.thisYear, "This year"),
+  ]
+}
+
 struct HistoryView: View {
   @Environment(AppModel.self) private var model
   @State private var showingAdd = false
+  @State private var range = HistoryRange.all
+  @State private var customFrom = Calendar.current.date(byAdding: .month, value: -1, to: .now)!
+  @State private var customTo = Date.now
+  @State private var showingCustomRange = false
+
+  /// Start (inclusive) and end (exclusive) of the chosen range; nil for open-ended.
+  private var bounds: (from: Date?, to: Date?) {
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: .now)
+    switch range {
+    case .all:
+      return (nil, nil)
+    case .lastDays(let days):
+      return (calendar.date(byAdding: .day, value: -(days - 1), to: today), nil)
+    case .thisYear:
+      return (calendar.dateInterval(of: .year, for: .now)?.start, nil)
+    case .custom:
+      let from = calendar.startOfDay(for: min(customFrom, customTo))
+      let to = calendar.date(
+        byAdding: .day, value: 1, to: calendar.startOfDay(for: max(customFrom, customTo)))
+      return (from, to)
+    }
+  }
+
+  private var shown: [WeightSample] {
+    let (from, to) = bounds
+    return model.samples.filter { sample in
+      (from.map { sample.date >= $0 } ?? true) && (to.map { sample.date < $0 } ?? true)
+    }.reversed()
+  }
+
+  private var rangeTitle: String {
+    if case .custom = range {
+      let from = min(customFrom, customTo).formatted(.dateTime.month(.abbreviated).day().year())
+      let to = max(customFrom, customTo).formatted(.dateTime.month(.abbreviated).day().year())
+      return "\(from) – \(to)"
+    }
+    return HistoryRange.presets.first { $0.range == range }?.title ?? "All"
+  }
 
   var body: some View {
+    let shown = shown
     NavigationStack {
       List {
-        ForEach(model.samples.reversed()) { sample in
+        if range != .all {
+          Section {
+            HStack {
+              Text("\(rangeTitle) · \(shown.count) weigh-in\(shown.count == 1 ? "" : "s")")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+              Spacer()
+              Button("Show all") { range = .all }
+                .font(.subheadline)
+            }
+          }
+        }
+        ForEach(shown) { sample in
           HStack {
             VStack(alignment: .leading, spacing: 2) {
               Text(model.unit.format(sample.kilograms)).font(.headline)
@@ -48,14 +113,59 @@ struct HistoryView: View {
       .overlay {
         if model.samples.isEmpty {
           ContentUnavailableView("No weigh-ins", systemImage: "scalemass")
+        } else if shown.isEmpty {
+          ContentUnavailableView {
+            Label("No weigh-ins in this range", systemImage: "calendar")
+          } actions: {
+            Button("Show all") { range = .all }
+          }
         }
       }
       .navigationTitle("History")
       .refreshable { await model.refresh() }
       .toolbar {
-        Button("Add weight", systemImage: "plus") { showingAdd = true }
+        ToolbarItem(placement: .topBarLeading) {
+          Menu {
+            Picker("Show", selection: $range) {
+              ForEach(HistoryRange.presets, id: \.range) { preset in
+                Text(preset.title).tag(preset.range)
+              }
+            }
+            Button("Custom range…", systemImage: "calendar") { showingCustomRange = true }
+          } label: {
+            Label(
+              "Filter by date",
+              systemImage: range == .all
+                ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+          }
+        }
+        ToolbarItem(placement: .primaryAction) {
+          Button("Add weight", systemImage: "plus") { showingAdd = true }
+        }
       }
       .sheet(isPresented: $showingAdd) { AddEntryView() }
+      .sheet(isPresented: $showingCustomRange) {
+        NavigationStack {
+          Form {
+            DatePicker("From", selection: $customFrom, in: ...Date.now, displayedComponents: .date)
+            DatePicker("To", selection: $customTo, in: ...Date.now, displayedComponents: .date)
+          }
+          .navigationTitle("Custom range")
+          .navigationBarTitleDisplayMode(.inline)
+          .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+              Button("Cancel") { showingCustomRange = false }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+              Button("Show") {
+                range = .custom
+                showingCustomRange = false
+              }
+            }
+          }
+        }
+        .presentationDetents([.medium])
+      }
     }
   }
 }
