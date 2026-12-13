@@ -12,7 +12,13 @@ struct DashboardView: View {
     NavigationStack {
       ScrollView {
         VStack(spacing: 16) {
+          if model.isSampleMode {
+            SampleDataBanner()
+          }
           if let goal = model.goal, let current = model.analysis.currentKilograms {
+            if let days = model.daysSinceLastWeighIn {
+              StaleDataNote(days: days)
+            }
             CurrentCard(goal: goal, current: current)
             if let next = model.analysis.nextMilestone {
               NextMilestoneCard(goal: goal, milestone: next)
@@ -27,8 +33,16 @@ struct DashboardView: View {
               Label("No weigh-ins yet", systemImage: "scalemass")
             } description: {
               Text(
-                "Weigh in on a smart scale that syncs to Apple Health, or add a weight by hand."
+                model.healthConnected
+                  ? "Weigh in on a smart scale that syncs to Apple Health, or add a weight by hand. If you have weighed in, check that this app can read Weight: Health app → your profile → Apps → Pound by Pound."
+                  : "Connect Apple Health to read your weigh-ins, or add a weight by hand."
               )
+            } actions: {
+              if !model.healthConnected {
+                Button("Connect Apple Health") { Task { await model.connectHealth() } }
+                  .buttonStyle(.borderedProminent)
+              }
+              Button("Add weight") { showingAdd = true }
             }
           }
         }
@@ -38,9 +52,49 @@ struct DashboardView: View {
       .refreshable { await model.refresh() }
       .toolbar {
         Button("Add weight", systemImage: "plus") { showingAdd = true }
+          .disabled(model.isSampleMode)
       }
       .sheet(isPresented: $showingAdd) { AddEntryView() }
     }
+  }
+}
+
+/// Shown while trying the app with made-up weigh-ins.
+private struct SampleDataBanner: View {
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    Card {
+      Label("You're looking at sample data", systemImage: "sparkles")
+        .font(.headline)
+      Text(
+        "These weigh-ins and this goal are made up. Nothing is read from or saved to Apple Health."
+      )
+      .font(.subheadline)
+      .foregroundStyle(.secondary)
+      Button("Use my own data") { Task { await model.endSampleMode() } }
+        .buttonStyle(.borderedProminent)
+    }
+  }
+}
+
+/// The last weigh-in is old, so trend and forecast lag behind.
+private struct StaleDataNote: View {
+  let days: Int
+
+  var body: some View {
+    Label {
+      Text(
+        "Your last weigh-in was \(days) days ago, so your trend and forecast may be out of date. Weigh in to update them."
+      )
+    } icon: {
+      Image(systemName: "clock.badge.exclamationmark")
+    }
+    .font(.subheadline)
+    .foregroundStyle(.orange)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding()
+    .background(.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 16))
   }
 }
 

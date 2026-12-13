@@ -94,6 +94,16 @@ struct SettingsView: View {
           Text("How quickly trend weight follows each weigh-in.")
         }
 
+        if model.isSampleMode {
+          Section {
+            Button("Use my own data") { Task { await model.endSampleMode() } }
+          } header: {
+            Text("Sample data")
+          } footer: {
+            Text("You're trying the app with made-up weigh-ins. Your own goal is kept.")
+          }
+        }
+
         Section {
           LabeledContent(
             "Apple Health", value: model.healthConnected ? "Connected" : "Not connected")

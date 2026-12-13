@@ -66,6 +66,17 @@ struct GoalEditorView: View {
         }
       }
 
+      if !checks.isEmpty {
+        Section {
+          ForEach(checks.indices, id: \.self) { index in
+            Label(message(for: checks[index]), systemImage: "exclamationmark.triangle")
+              .foregroundStyle(.orange)
+          }
+        } footer: {
+          Text("You can still save this goal. These are only suggestions, not medical advice.")
+        }
+      }
+
       Section {
         Picker("Milestones", selection: $mode) {
           Text("% of the way to goal").tag(MilestoneMode.progressToGoal)
@@ -104,6 +115,26 @@ struct GoalEditorView: View {
           .multilineTextAlignment(.trailing)
         Text(unit.symbol).foregroundStyle(.secondary)
       }
+    }
+  }
+
+  /// Warnings about the goal as entered so far: a fast pace or a very low goal weight.
+  private var checks: [GoalCheck] {
+    guard let startWeight, let targetWeight, startWeight > 0, targetWeight > 0 else { return [] }
+    let draft = Goal(
+      startDate: Calendar.current.startOfDay(for: startDate),
+      startKilograms: unit.toKilograms(startWeight),
+      targetKilograms: unit.toKilograms(targetWeight),
+      targetDate: hasTargetDate ? targetDate : nil)
+    return GoalCheck.checks(for: draft, heightSquared: model.heightSquared)
+  }
+
+  private func message(for check: GoalCheck) -> String {
+    switch check {
+    case .fastPace(let pace, let limit):
+      "Reaching this by \(targetDate.formatted(date: .abbreviated, time: .omitted)) means losing about \(unit.format(pace)) a week. Health guidance usually suggests no more than \(unit.format(limit)) a week, so a later date may be safer and easier to keep to."
+    case .belowHealthyBMI(let bmi):
+      "This goal is a BMI of \(bmi.formatted(.number.precision(.fractionLength(1)))), below the healthy range (\(BMICategory.healthy.rangeDescription)) for your height. Check with a doctor before aiming for it."
     }
   }
 

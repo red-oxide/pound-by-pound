@@ -31,6 +31,8 @@ struct OnboardingView: View {
               .foregroundStyle(.green)
             if let latest = model.latestKilograms {
               Text("Latest weigh-in: \(model.unit.format(latest))")
+            } else if !model.isLoading {
+              NoWeighInsHelp()
             }
           } else {
             Button {
@@ -47,6 +49,22 @@ struct OnboardingView: View {
               existing: nil, unit: model.unit, suggestedStartKilograms: model.latestKilograms)
           }
           .disabled(!model.healthConnected)
+        }
+
+        Section {
+          Button {
+            model.startSampleMode()
+          } label: {
+            Label("Try with sample data", systemImage: "sparkles")
+          }
+        } footer: {
+          Text(
+            "Explore the app with five months of made-up weigh-ins and a goal. Nothing is read from or written to Apple Health, and you can switch to your own data at any time."
+          )
+        }
+
+        Section {
+          HealthDisclaimer()
         }
       }
       .navigationTitle("Pound by Pound")
@@ -65,5 +83,34 @@ struct ScaleSetupSteps: View {
       )
     }
     .font(.callout)
+  }
+}
+
+/// Why no weigh-ins might show up, and what to check.
+struct NoWeighInsHelp: View {
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Text("No weigh-ins found yet.").font(.subheadline.weight(.semibold))
+      Text(
+        "If you have weighed in, check that this app can read Weight: open the Health app, tap your profile, then Apps, then Pound by Pound, and turn on Weight. You can also set your goal now and add weights by hand."
+      )
+      .font(.footnote)
+      .foregroundStyle(.secondary)
+    }
+  }
+}
+
+/// Forecasts are estimates, not medical advice.
+struct HealthDisclaimer: View {
+  var body: some View {
+    Label {
+      Text(
+        "Pound by Pound shows estimates from your own weigh-ins. It isn't medical advice. Talk to a doctor before starting a weight-loss plan, especially if you're pregnant, under 18 or have a health condition."
+      )
+    } icon: {
+      Image(systemName: "stethoscope")
+    }
+    .font(.footnote)
+    .foregroundStyle(.secondary)
   }
 }

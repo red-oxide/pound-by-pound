@@ -29,3 +29,9 @@ starting at 0 (26.0.0, then 26.0.1 for a fix, 26.1.0, and 27.0.0 in January).
 - An About screen (version, privacy policy, source code, license) and ways
   to report a problem or suggest a feature, with the app version and device
   filled in.
+- Try the app with sample data: five months of made-up weigh-ins and a goal,
+  kept apart from Apple Health and your own goal.
+- Clearer empty states: what to check when no weigh-ins show up, and a note
+  when the last weigh-in is two weeks old or more.
+- A health disclaimer, and warnings when a target date needs more than 2 lb (or
+  1% of body weight) a week or the goal weight is below a healthy BMI.

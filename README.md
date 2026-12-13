@@ -22,6 +22,11 @@ An iOS app for tracking weight toward a goal, one milestone at a time: milestone
 - Works for gaining as well as losing.
 - lb or kg (defaults to your region).
 
+## Not medical advice
+
+Forecasts and milestone dates are estimates from your own weigh-ins. They are
+not medical advice. Talk to a doctor before starting a weight-loss plan.
+
 ## Smart scale setup
 
 Most smart scales have no public API, so the scale's own app is the bridge. In it, turn on Apple Health sync for weight, body fat %, lean body mass and BMI. The scale's app then writes each weigh-in to Health, and this app reads it from there.
