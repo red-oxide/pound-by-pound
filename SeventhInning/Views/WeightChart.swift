@@ -86,6 +86,18 @@ struct WeightChart: View {
     let high: Double
   }
 
+  /// A bulk's recommended range, week by week from its start.
+  private func bulkBand(goal: Goal, until end: Date) -> [BandPoint] {
+    let weeks = Int((end.timeIntervalSince(goal.startDate) / (7 * 86_400)).rounded(.up))
+    guard weeks > 0 else { return [] }
+    return (0...weeks).compactMap { week in
+      let date = goal.startDate.addingTimeInterval(Double(week) * 7 * 86_400)
+      return goal.bulkRange(atWeeks: Double(week)).map {
+        BandPoint(date: date, low: $0.lowerBound, high: $0.upperBound)
+      }
+    }
+  }
+
   /// The recommended gain for each pregnancy, as weights, week by week.
   private func pregnancyBands() -> [(pregnancy: Pregnancy, points: [BandPoint])] {
     guard metric == .weight else { return [] }
@@ -220,6 +232,18 @@ struct WeightChart: View {
           .foregroundStyle(.pink.opacity(0.07))
           .annotation(position: .top, alignment: .leading) {
             Text("Pregnancy").font(.caption2).foregroundStyle(.pink)
+          }
+        }
+        // A bulk's recommended pace, from its start.
+        if showsGoal, let goal, goal.isBulk {
+          ForEach(bulkBand(goal: goal, until: domainEnd), id: \.date) { point in
+            AreaMark(
+              x: .value("Date", point.date),
+              yStart: .value("Recommended", display(point.low)),
+              yEnd: .value("Recommended", display(point.high)),
+              series: .value("Band", "Bulk")
+            )
+            .foregroundStyle(.green.opacity(0.12))
           }
         }
         ForEach(bands, id: \.pregnancy.id) { band in

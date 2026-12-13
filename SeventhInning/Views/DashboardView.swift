@@ -33,6 +33,9 @@ struct DashboardView: View {
               StaleDataNote(days: days)
             }
             CurrentCard(goal: goal, current: current)
+            if goal.isBulk {
+              BulkCard(goal: goal)
+            }
             if let next = model.analysis.nextMilestone {
               NextMilestoneCard(goal: goal, milestone: next)
             }
@@ -90,6 +93,68 @@ private struct SampleDataBanner: View {
       .foregroundStyle(.secondary)
       Button("Use my own data") { Task { await model.endSampleMode() } }
         .buttonStyle(.borderedProminent)
+    }
+  }
+}
+
+/// A bulk: the pace against the recommended range, and how the gain splits between
+/// lean mass and fat.
+private struct BulkCard: View {
+  @Environment(AppModel.self) private var model
+  let goal: Goal
+
+  var body: some View {
+    let unit = model.unit
+    Card("Bulk") {
+      if let pace = model.analysis.bulkPace(goal: goal) {
+        LabeledContent("Pace (last 4 weeks)") {
+          Text("\(pace.weeklyPercent.formatted(.number.precision(.fractionLength(2))))% / week")
+        }
+        LabeledContent("Recommended") {
+          Text(
+            "\(pace.recommended.lowerBound.formatted())–\(pace.recommended.upperBound.formatted())% · \(unit.format(goal.startKilograms * pace.recommended.lowerBound / 100))–\(unit.format(goal.startKilograms * pace.recommended.upperBound / 100))"
+          )
+        }
+        switch pace.verdict {
+        case .onPace:
+          Label("On pace", systemImage: "checkmark.circle").foregroundStyle(.green)
+        case .fast:
+          Label(
+            "Faster than recommended: more of the gain is likely fat.",
+            systemImage: "hare"
+          )
+          .foregroundStyle(.orange)
+        case .slow:
+          Label("Slower than recommended.", systemImage: "tortoise")
+            .foregroundStyle(.orange)
+        }
+      } else {
+        Text("Your pace shows after four weeks of weigh-ins.")
+          .foregroundStyle(.secondary)
+      }
+      if let change = CompositionChange.since(goal.startDate, in: model.samples),
+        change.weightKilograms > 0
+      {
+        Divider()
+        let leanShare = min(max(change.leanKilograms / change.weightKilograms, 0), 1)
+        LabeledContent("Since \(change.from.formatted(.dateTime.month(.abbreviated).day()))") {
+          Text(unit.formatDelta(change.weightKilograms))
+        }
+        LabeledContent("Lean · fat") {
+          Text(
+            "\(unit.formatDelta(change.leanKilograms)) · \(unit.formatDelta(change.fatKilograms))")
+        }
+        ProgressView(value: leanShare) {
+          Text("\(Int((leanShare * 100).rounded()))% of the gain is lean mass")
+            .font(.footnote)
+        }
+        .tint(.green)
+        Text(
+          "From your scale's body composition estimate, so watch the trend more than any one reading."
+        )
+        .font(.caption)
+        .foregroundStyle(.secondary)
+      }
     }
   }
 }

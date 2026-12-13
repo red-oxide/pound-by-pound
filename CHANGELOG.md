@@ -68,3 +68,8 @@ starting at 0 (26.0.0, then 26.0.1 for a fix, 26.1.0, and 27.0.0 in January).
   ends. Past pregnancies are kept, shaded on the chart with their recommended
   band, marked in History, and exportable as a column, so pregnancy weight is
   told apart from other changes. You can also add a past pregnancy.
+- Bulk mode: a goal type for gaining muscle, at a recommended pace of 0.25–0.5%
+  of body weight a week for newer lifters or up to 0.25% for experienced ones
+  (Iraki et al. 2019). Today shows your four-week pace against it and how the
+  gain splits between lean mass and fat, the chart shades the recommended
+  pace, and the goal editor warns when a target date needs a faster bulk.
