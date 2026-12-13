@@ -485,6 +485,9 @@ public struct WeightAnalysis: Sendable {
   public let smoothing: TrendSmoothing
   public let model: ForecastModel
   public let projection: Projection?
+  /// Days of readings the forecast looks back over, so other metrics can be forecast
+  /// the same way.
+  public let windowDays: Int
   /// The curve levelled off before the goal, so `projection` is the slowing forecast
   /// instead, and every milestone still gets a date.
   public let curveFellBack: Bool
@@ -514,6 +517,7 @@ public struct WeightAnalysis: Sendable {
     } else {
       windowDays = 36_500
     }
+    self.windowDays = windowDays
     var fitted = Projection.fit(daily, windowDays: windowDays, model: model)
     var fellBack = false
     // A curve whose pace has been easing can bottom out before the goal and give the

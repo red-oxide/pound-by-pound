@@ -124,22 +124,46 @@ struct WeightChart: View {
     }
   }
 
-  /// Projection drawn from the latest reading to the goal, capped so a slow pace doesn't
-  /// squash the history into a sliver.
+  /// The forecast for the chart's metric, as a value at any date and where it starts.
+  /// Weight uses the goal forecast; BMI follows it through your height; body fat and
+  /// lean mass are fitted to their own readings the same way. None during a pregnancy.
+  private var metricForecast: (value: (Date) -> Double, start: Date)? {
+    guard model.activePregnancy == nil else { return nil }
+    switch metric {
+    case .weight:
+      guard let projection = analysis.projection else { return nil }
+      return ({ projection.weight(at: $0) }, projection.anchorDate)
+    case .bmi:
+      guard let projection = analysis.projection, let heightSquared = model.heightSquared
+      else { return nil }
+      return ({ projection.weight(at: $0) / heightSquared }, projection.anchorDate)
+    case .bodyFat:
+      guard let projection = model.projection(for: .bodyFat) else { return nil }
+      return ({ min(max(projection.weight(at: $0), 3), 70) }, projection.anchorDate)
+    case .leanMass:
+      guard let projection = model.projection(for: .leanMass) else { return nil }
+      return ({ max(projection.weight(at: $0), 0) }, projection.anchorDate)
+    }
+  }
+
+  /// The forecast line from the latest reading, capped so a slow pace doesn't squash the
+  /// history into a sliver. Weight and BMI stop at the goal date, and don't show while
+  /// the trend is moving away from the goal.
   private func forecastLine(lastDate: Date, visibleLength: TimeInterval) -> [DataPoint] {
-    guard showsGoal, showForecast, let goal, let projection = analysis.projection,
-      !analysis.isTrendingAway(from: goal)
-    else { return [] }
+    guard showForecast, let forecast = metricForecast else { return [] }
+    let followsGoal = metric == .weight || metric == .bmi
+    if followsGoal, let goal, analysis.isTrendingAway(from: goal) { return [] }
     let span = max(visibleLength, 30 * 86_400)
     let cap = lastDate.addingTimeInterval(span)
-    let end = min(analysis.milestones.last?.projectedOn ?? cap, cap)
-    guard end > projection.anchorDate else { return [] }
+    let end =
+      followsGoal ? min(analysis.milestones.last?.projectedOn ?? cap, cap) : cap
+    guard end > forecast.start else { return [] }
     // Enough points that a slowing or curved forecast draws smoothly.
     let steps = 24
-    let length = end.timeIntervalSince(projection.anchorDate)
+    let length = end.timeIntervalSince(forecast.start)
     return (0...steps).map { step in
-      let date = projection.anchorDate.addingTimeInterval(length * Double(step) / Double(steps))
-      return DataPoint(date: date, value: projection.weight(at: date))
+      let date = forecast.start.addingTimeInterval(length * Double(step) / Double(steps))
+      return DataPoint(date: date, value: forecast.value(date))
     }
   }
 
@@ -413,12 +437,15 @@ struct WeightChart: View {
         }
       }
 
-      if showsGoal {
-        Toggle("Show forecast to goal", isOn: $showForecast)
+      if metricForecast != nil {
+        Toggle(showsGoal ? "Show forecast to goal" : "Show forecast", isOn: $showForecast)
           .font(.footnote)
-      } else {
+      }
+      if metric != .weight {
         Text(
-          "Line shows the smoothed trend. Body composition comes from the scale's bioimpedance estimate, so watch the trend more than single readings."
+          metric == .bmi
+            ? "The solid line is the smoothed trend. The dashed forecast follows your weight forecast, using the height from your scale's BMI."
+            : "The solid line is the smoothed trend; the dashed one forecasts it from your recent pace, using the same forecast settings as weight. Body composition comes from the scale's bioimpedance estimate, so watch the trend more than single readings."
         )
         .font(.footnote)
         .foregroundStyle(.secondary)
@@ -430,8 +457,8 @@ struct WeightChart: View {
   private func details(
     at date: Date, series: MetricSeries, lastDate: Date, forecastEnd: Date?
   ) -> ChartSelection? {
-    if date > lastDate, let forecastEnd, date <= forecastEnd, let projection = analysis.projection {
-      return ChartSelection(date: date, forecast: projection.weight(at: date))
+    if date > lastDate, let forecastEnd, date <= forecastEnd, let forecast = metricForecast {
+      return ChartSelection(date: date, forecast: forecast.value(date))
     }
     let points = series.daily
     guard !points.isEmpty else { return nil }

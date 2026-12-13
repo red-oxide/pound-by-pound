@@ -41,6 +41,8 @@ final class AppModel {
   /// Each chart metric's daily readings and trend, built on first use and dropped
   /// whenever the data or settings change.
   @ObservationIgnored private var seriesCache: [BodyMetric: MetricSeries] = [:]
+  /// Forecasts for body fat and lean mass, fitted on first use, like `seriesCache`.
+  @ObservationIgnored private var projectionCache: [BodyMetric: Projection?] = [:]
 
   /// Metrics the scale has actually recorded, so a weight-only scale shows no empty tabs.
   private(set) var availableMetrics: [BodyMetric] = [.weight]
@@ -487,6 +489,7 @@ final class AppModel {
       samples: samples, goal: goal, basis: progressBasis, smoothing: trendSmoothing,
       model: forecastModel, projectionWindowDays: projectionWindowDays)
     seriesCache = [:]
+    projectionCache = [:]
     availableMetrics = BodyMetric.allCases.filter { metric in
       metric == .weight || samples.contains { metric.value(of: $0) != nil }
     }
@@ -569,6 +572,22 @@ final class AppModel {
         repeats: false)
       center.add(
         UNNotificationRequest(identifier: Self.weeklyID, content: content, trigger: trigger))
+    }
+  }
+
+  /// A forecast for a metric's own readings, fitted with the same shape and look-back as
+  /// the weight forecast. Weight's comes from the analysis; BMI follows weight, so the
+  /// chart works it out from the weight forecast instead.
+  func projection(for metric: BodyMetric) -> Projection? {
+    switch metric {
+    case .weight: return analysis.projection
+    case .bmi: return nil
+    case .bodyFat, .leanMass:
+      if let cached = projectionCache[metric] { return cached }
+      let fitted = Projection.fit(
+        series(for: metric).daily, windowDays: analysis.windowDays, model: forecastModel)
+      projectionCache[metric] = fitted
+      return fitted
     }
   }
 
