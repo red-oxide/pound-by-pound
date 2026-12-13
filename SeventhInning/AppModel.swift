@@ -26,10 +26,11 @@ final class AppModel {
     static let weeklyOn = "weeklySummary"
     static let weeklyDay = "weeklySummaryWeekday"
     static let weeklyMinutes = "weeklySummaryMinutes"
+    static let pastGoals = "pastGoals"
     /// Kept in iCloud too, so they survive a new phone or a reinstall.
     static let synced: Set<String> = [
       goal, unit, window, basis, smoothing, model, reminderOn, reminderMinutes, weeklyOn,
-      weeklyDay, weeklyMinutes,
+      weeklyDay, weeklyMinutes, pastGoals,
     ]
   }
 
@@ -49,6 +50,8 @@ final class AppModel {
   private(set) var samples: [WeightSample] = []
   private(set) var analysis = WeightAnalysis(samples: [], goal: nil)
   private(set) var goal: Goal?
+  /// Goals you've finished or replaced, newest first.
+  private(set) var pastGoals: [GoalRecord] = []
   private(set) var isLoading = false
   private(set) var healthConnected: Bool
   /// Showing made-up weigh-ins and a made-up goal, so the app can be tried without
@@ -168,7 +171,35 @@ final class AppModel {
     } else {
       goal = Self.savedGoal(in: defaults)
     }
+    pastGoals = Self.savedPastGoals(in: defaults)
     settings.observe { [weak self] changed in self?.settingsChangedElsewhere(changed) }
+  }
+
+  private static func savedPastGoals(in defaults: UserDefaults) -> [GoalRecord] {
+    defaults.data(forKey: Keys.pastGoals)
+      .flatMap { try? JSONDecoder().decode([GoalRecord].self, from: $0) } ?? []
+  }
+
+  // MARK: Past goals
+
+  /// Puts the current goal away with how it went, then starts `newGoal` (or none).
+  func replaceGoal(with newGoal: Goal?) {
+    if !isSampleMode, let goal,
+      let record = GoalRecord(goal: goal, analysis: analysis, unit: unit)
+    {
+      pastGoals.insert(record, at: 0)
+      savePastGoals()
+    }
+    updateGoal(newGoal)
+  }
+
+  func deletePastGoals(at offsets: IndexSet) {
+    pastGoals.remove(atOffsets: offsets)
+    savePastGoals()
+  }
+
+  private func savePastGoals() {
+    settings.set(try? JSONEncoder().encode(pastGoals), forKey: Keys.pastGoals)
   }
 
   private func storedInt(_ key: String) -> Int? {
@@ -214,6 +245,7 @@ final class AppModel {
     }
     if let value = storedInt(Keys.weeklyDay), value != weeklyDay { weeklyDay = value }
     if let value = storedInt(Keys.weeklyMinutes), value != weeklyMinutes { weeklyMinutes = value }
+    if changed.contains(Keys.pastGoals) { pastGoals = Self.savedPastGoals(in: defaults) }
     if changed.contains(Keys.goal), !isSampleMode {
       goal = Self.savedGoal(in: defaults)
       recompute()

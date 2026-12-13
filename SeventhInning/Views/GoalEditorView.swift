@@ -178,7 +178,12 @@ struct GoalEditorView: View {
       milestonePercents: parsedPercents,
       milestoneStepKilograms: mode == .amount ? step.map { unit.toKilograms($0) } : nil
     )
-    model.updateGoal(goal)
+    if existing == nil, model.goal != nil {
+      // A new goal replaces the current one, which goes to Past goals.
+      model.replaceGoal(with: goal)
+    } else {
+      model.updateGoal(goal)
+    }
     dismiss()
   }
 

@@ -57,3 +57,7 @@ starting at 0 (26.0.0, then 26.0.1 for a fix, 26.1.0, and 27.0.0 in January).
   milestone.
 - A "Holding steady" note on Today when the trend has been flat for three weeks
   or more.
+- Shortcuts and Siri: "Log my weight in Pound by Pound" and "How far to my goal
+  in Pound by Pound", also in Spotlight and the Shortcuts app.
+- Past goals: clearing a goal or starting a new one keeps the old one, with its
+  result, change, body weight percent and the dates each milestone was reached.
