@@ -21,6 +21,8 @@ struct GoalEditorView: View {
   @State private var percentsText: String
   /// The step for "every set amount" milestones, in the display unit.
   @State private var step: Double?
+  /// Set for a bulk, gaining at a recommended pace to build muscle.
+  @State private var bulk: BulkExperience?
 
   init(existing: Goal?, unit: WeightUnit, suggestedStartKilograms: Double?) {
     self.existing = existing
@@ -40,6 +42,7 @@ struct GoalEditorView: View {
     _mode = State(initialValue: mode)
     _percentsText = State(
       initialValue: Self.text(for: existing?.milestonePercents ?? mode.defaultPercents))
+    _bulk = State(initialValue: existing?.bulk)
     _step = State(
       initialValue: Self.round(
         unit.fromKilograms(existing?.milestoneStepKilograms ?? Self.defaultStep(for: unit))))
@@ -54,6 +57,32 @@ struct GoalEditorView: View {
           Button("Use \(unit.format(fromHealth)) from Health") {
             startWeight = Self.round(unit.fromKilograms(fromHealth))
           }
+        }
+      }
+
+      Section {
+        Picker("Type", selection: $bulk) {
+          Text("Lose or gain weight").tag(BulkExperience?.none)
+          Text("Bulk (build muscle)").tag(BulkExperience?.some(.newer))
+        }
+        .onChange(of: bulk) { old, new in
+          // Keep the experience when switching between the two bulk paces.
+          if old != nil, new == .newer, old == .experienced { bulk = .experienced }
+        }
+        if bulk != nil {
+          Picker("Training", selection: $bulk) {
+            ForEach(BulkExperience.allCases) { experience in
+              Text(experience.title).tag(BulkExperience?.some(experience))
+            }
+          }
+        }
+      } header: {
+        Text("Goal type")
+      } footer: {
+        if let bulk {
+          Text(
+            "Aims for \(bulk.weeklyPercent.lowerBound.formatted())–\(bulk.weeklyPercent.upperBound.formatted())% of body weight a week, so more of the gain is muscle (\(BulkExperience.source)). Today shows your pace and how your gain splits between lean mass and fat."
+          )
         }
       }
 
@@ -125,7 +154,7 @@ struct GoalEditorView: View {
       startDate: Calendar.current.startOfDay(for: startDate),
       startKilograms: unit.toKilograms(startWeight),
       targetKilograms: unit.toKilograms(targetWeight),
-      targetDate: hasTargetDate ? targetDate : nil)
+      targetDate: hasTargetDate ? targetDate : nil, bulk: bulk)
     return GoalCheck.checks(for: draft, heightSquared: model.heightSquared)
   }
 
@@ -133,6 +162,8 @@ struct GoalEditorView: View {
     switch check {
     case .fastPace(let pace, let limit):
       "Reaching this by \(targetDate.formatted(date: .abbreviated, time: .omitted)) means losing about \(unit.format(pace)) a week. Health guidance usually suggests no more than \(unit.format(limit)) a week, so a later date may be safer and easier to keep to."
+    case .fastBulk(let percent, let limit):
+      "Reaching this by \(targetDate.formatted(date: .abbreviated, time: .omitted)) means gaining about \(percent.formatted(.number.precision(.fractionLength(2))))% of your body weight a week, faster than the recommended \(limit.formatted())%. Faster gains tend to be more fat than muscle, so a later date may suit a bulk better."
     case .belowHealthyBMI(let bmi):
       "This goal is a BMI of \(bmi.formatted(.number.precision(.fractionLength(1)))), below the healthy range (\(BMICategory.healthy.rangeDescription)) for your height. Check with a doctor before aiming for it."
     }
@@ -148,6 +179,7 @@ struct GoalEditorView: View {
   private var isValid: Bool {
     guard let startWeight, let targetWeight, startWeight > 0, targetWeight > 0 else { return false }
     if mode == .amount, (step ?? 0) <= 0 { return false }
+    if bulk != nil { return targetWeight > startWeight }
     return startWeight != targetWeight
   }
 
@@ -176,7 +208,8 @@ struct GoalEditorView: View {
       targetDate: hasTargetDate ? targetDate : nil,
       milestoneMode: mode,
       milestonePercents: parsedPercents,
-      milestoneStepKilograms: mode == .amount ? step.map { unit.toKilograms($0) } : nil
+      milestoneStepKilograms: mode == .amount ? step.map { unit.toKilograms($0) } : nil,
+      bulk: bulk
     )
     if existing == nil, model.goal != nil {
       // A new goal replaces the current one, which goes to Past goals.

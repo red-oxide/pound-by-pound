@@ -146,6 +146,9 @@ public struct Goal: Codable, Equatable, Sendable {
   public var milestonePercents: [Double]
   /// The step for `.amount` milestones, in kilograms: a milestone every this much.
   public var milestoneStepKilograms: Double?
+  /// A bulk, gaining to build muscle at a recommended pace; nil for an ordinary goal.
+  /// Optional so goals saved before it existed still load.
+  public var bulk: BulkExperience?
 
   public init(
     startDate: Date,
@@ -154,7 +157,8 @@ public struct Goal: Codable, Equatable, Sendable {
     targetDate: Date? = nil,
     milestoneMode: MilestoneMode = .progressToGoal,
     milestonePercents: [Double]? = nil,
-    milestoneStepKilograms: Double? = nil
+    milestoneStepKilograms: Double? = nil,
+    bulk: BulkExperience? = nil
   ) {
     self.startDate = startDate
     self.startKilograms = startKilograms
@@ -163,6 +167,7 @@ public struct Goal: Codable, Equatable, Sendable {
     self.milestoneMode = milestoneMode
     self.milestonePercents = milestonePercents ?? milestoneMode.defaultPercents
     self.milestoneStepKilograms = milestoneStepKilograms
+    self.bulk = bulk
   }
 
   /// 5 lb, the step for `.amount` milestones when none is set.

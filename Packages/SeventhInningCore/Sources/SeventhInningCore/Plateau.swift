@@ -72,6 +72,10 @@ public struct WeeklySummary: Equatable, Sendable {
     } else {
       body += " Goal reached!"
     }
+    if let pace = analysis.bulkPace(goal: goal) {
+      body +=
+        " Pace \(pace.weeklyPercent.formatted(.number.precision(.fractionLength(2))))% a week (recommended \(pace.recommended.lowerBound.formatted())–\(pace.recommended.upperBound.formatted())%)."
+    }
     if analysis.plateau(goal: goal, now: now) != nil {
       body += " Holding steady lately; that's normal."
     }
