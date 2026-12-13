@@ -211,7 +211,8 @@ final class AppModel {
       return "Goal: \(date.formatted(.dateTime.month(.abbreviated).day().year()))"
     }
     if preview.projection == nil { return "Not enough weigh-ins yet" }
-    return preview.isTrendingAway(from: goal) ? "No goal date: trending away" : "No goal date at this pace"
+    return preview.isTrendingAway(from: goal)
+      ? "No goal date: trending away" : "No goal date at this pace"
   }
 
   // MARK: Private

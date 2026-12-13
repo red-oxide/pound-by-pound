@@ -170,21 +170,21 @@ struct ChoicePicker<Value: Hashable>: View {
   }
 
   private func row(_ option: Option) -> some View {
-          Button {
-            selection = option.value
-          } label: {
-            HStack {
-              ChoiceRow(
-                title: option.title, explanation: option.explanation, detail: option.detail?())
-              Spacer()
-              if option.value == selection {
-                Image(systemName: "checkmark").foregroundStyle(.tint)
-                  .accessibilityLabel("Chosen")
-              }
-            }
-            .contentShape(Rectangle())
-          }
-          .buttonStyle(.plain)
+    Button {
+      selection = option.value
+    } label: {
+      HStack {
+        ChoiceRow(
+          title: option.title, explanation: option.explanation, detail: option.detail?())
+        Spacer()
+        if option.value == selection {
+          Image(systemName: "checkmark").foregroundStyle(.tint)
+            .accessibilityLabel("Chosen")
+        }
+      }
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
   }
 }
 
@@ -247,7 +247,9 @@ struct MilestoneDatesHelp: View {
         Section("When there's no date") {
           Text("Not enough weigh-ins: the forecast needs at least 3 over a week.")
           Text("Trending away: your recent weigh-ins are moving away from your goal.")
-          Text("Curve levels off: with Follow the curve, your slowing pace levels off before this weight.")
+          Text(
+            "Curve levels off: with Follow the curve, your slowing pace levels off before this weight."
+          )
           Text("Over 3 years: at this pace it's more than 3 years away.")
         }
       }
