@@ -19,11 +19,7 @@ struct MilestonesView: View {
                 noDateReason: noDateReason(goal: goal))
             }
           } footer: {
-            Text(
-              model.progressBasis == .scale
-                ? "A milestone counts as reached the first time a weigh-in gets to it. Forecasts use your weigh-ins \(model.forecastWindowPhrase). The range under a date is where it will likely fall. Tap ⓘ for how dates are worked out."
-                : "A milestone counts as reached when your trend weight crosses it, so one light weigh-in won't trigger it early. Forecasts use your weigh-ins \(model.forecastWindowPhrase). The range under a date is where it will likely fall. Tap ⓘ for how dates are worked out."
-            )
+            Text(footer)
           }
         }
       }
@@ -33,6 +29,18 @@ struct MilestonesView: View {
       }
       .sheet(isPresented: $showingHelp) { MilestoneDatesHelp() }
     }
+  }
+
+  private var footer: String {
+    let counting =
+      model.progressBasis == .scale
+      ? "A milestone counts as reached the first time a weigh-in gets to it."
+      : "A milestone counts as reached when your trend weight crosses it, so one light weigh-in won't trigger it early."
+    let fallback =
+      model.analysis.curveFellBack
+      ? " Your curve levels off before your goal, so these dates use Slowing pace." : ""
+    return
+      "\(counting) Forecasts use your weigh-ins \(model.forecastWindowPhrase).\(fallback) The range under a date is where it will likely fall. Tap ⓘ for how dates are worked out."
   }
 
   /// Why an unreached milestone has no date, in a few words.

@@ -485,6 +485,9 @@ public struct WeightAnalysis: Sendable {
   public let smoothing: TrendSmoothing
   public let model: ForecastModel
   public let projection: Projection?
+  /// The curve levelled off before the goal, so `projection` is the slowing forecast
+  /// instead, and every milestone still gets a date.
+  public let curveFellBack: Bool
   public let milestones: [Milestone]
   public let schedule: Schedule?
 
@@ -511,7 +514,21 @@ public struct WeightAnalysis: Sendable {
     } else {
       windowDays = 36_500
     }
-    projection = Projection.fit(daily, windowDays: windowDays, model: model)
+    var fitted = Projection.fit(daily, windowDays: windowDays, model: model)
+    var fellBack = false
+    // A curve whose pace has been easing can bottom out before the goal and give the
+    // last milestones no date. Use the slowing forecast for the dates then, which also
+    // has the pace easing but never turns back.
+    if model == .curve, let goal, let curve = fitted, case .quadratic = curve.shape,
+      curve.date(reaching: goal.targetKilograms) == nil,
+      let slowing = Projection.fit(daily, windowDays: windowDays, model: .slowing),
+      slowing.date(reaching: goal.targetKilograms) != nil
+    {
+      fitted = slowing
+      fellBack = true
+    }
+    projection = fitted
+    curveFellBack = fellBack
 
     guard let goal else {
       milestones = []

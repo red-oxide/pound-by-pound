@@ -47,7 +47,7 @@ extension ForecastModel {
     case .slowing:
       "Assumes you lose a little less each week as you get lighter, which is what happens for most people. Gives later, more realistic dates near the goal."
     case .curve:
-      "Follows whether your pace has been speeding up or slowing down, and assumes that keeps going. If you've been slowing, it may give no date for the last milestones."
+      "Follows whether your pace has been speeding up or slowing down, and assumes that keeps going. If that levels off before your goal, the dates use Slowing pace instead."
     }
   }
 
@@ -248,7 +248,7 @@ struct MilestoneDatesHelp: View {
           Text("Not enough weigh-ins: the forecast needs at least 3 over a week.")
           Text("Trending away: your recent weigh-ins are moving away from your goal.")
           Text(
-            "Curve levels off: with Follow the curve, your slowing pace levels off before this weight."
+            "Curve levels off: with Follow the curve, if your pace levels off before the goal, dates use Slowing pace instead, so this only shows when that can't reach it either."
           )
           Text("Over 3 years: at this pace it's more than 3 years away.")
         }

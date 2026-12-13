@@ -44,6 +44,8 @@ struct WeightChart: View {
   @State private var showForecast = true
   /// The left edge of the visible window while scrolling through history.
   @State private var scrollPosition = Date.now
+  /// Where a finger is on the chart, while touching it.
+  @State private var selectedDate: Date?
 
   private func display(_ value: Double) -> Double {
     metric.isMass ? unit.fromKilograms(value) : value
@@ -86,6 +88,9 @@ struct WeightChart: View {
     let windowStart = max(range.start(from: lastDate) ?? firstDate, firstDate)
     let visibleLength = max(lastDate.timeIntervalSince(windowStart), 86_400)
     let forecast = forecastLine(lastDate: lastDate, visibleLength: visibleLength)
+    let selection = selectedDate.flatMap {
+      details(at: $0, series: series, lastDate: lastDate, forecastEnd: forecast.last?.date)
+    }
     let domainEnd = max(forecast.last?.date ?? lastDate, lastDate).addingTimeInterval(86_400)
     let scrolls = range != .all && domainEnd.timeIntervalSince(firstDate) > visibleLength * 1.05
 
@@ -95,9 +100,15 @@ struct WeightChart: View {
     let daily = Downsample.averaged(series.daily, maxCount: budget)
     let trend = Downsample.averaged(series.trend, maxCount: budget)
 
-    // Fit the y axis to what's on screen, not the whole history.
-    let shownStart = scrolls ? scrollPosition : firstDate
-    let shownEnd = scrolls ? scrollPosition.addingTimeInterval(visibleLength) : domainEnd
+    // Fit the y axis to what's on screen, not the whole history. To keep it from
+    // twitching while scrolling, it looks half a screen past each edge, so weigh-ins
+    // are counted before they scroll in, and its ends snap to round numbers, so it
+    // only moves when the data really calls for it.
+    let margin = scrolls ? visibleLength / 2 : 0
+    let shownStart = (scrolls ? scrollPosition : firstDate).addingTimeInterval(-margin)
+    let shownEnd =
+      (scrolls ? scrollPosition.addingTimeInterval(visibleLength) : domainEnd)
+      .addingTimeInterval(margin)
     let yDomain = yRange(
       [daily, trend, forecast].flatMap { $0 }.filter {
         $0.date >= shownStart && $0.date <= shownEnd
@@ -119,6 +130,14 @@ struct WeightChart: View {
         ForEach(ChartRange.allCases) { Text($0.rawValue).tag($0) }
       }
       .pickerStyle(.segmented)
+
+      // Always takes its space, so the chart doesn't shift when it appears.
+      Button("Back to default", systemImage: "arrow.uturn.backward", action: resetView)
+        .font(.footnote)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .opacity(isDefaultView ? 0 : 1)
+        .disabled(isDefaultView)
+        .accessibilityHidden(isDefaultView)
 
       Chart {
         ForEach(daily, id: \.date) { point in
@@ -168,17 +187,60 @@ struct WeightChart: View {
               Text("Goal").font(.caption2).foregroundStyle(.green)
             }
         }
+
+        // On BMI, a line where each category starts, among those on screen.
+        if metric == .bmi {
+          ForEach(BMICategory.allCases.filter { yDomain.contains($0.lowerBound) }) { category in
+            RuleMark(y: .value("BMI", category.lowerBound))
+              .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+              .foregroundStyle(category.color.opacity(0.8))
+              .annotation(position: .top, alignment: .trailing) {
+                Text(category.title).font(.caption2).foregroundStyle(.secondary)
+              }
+          }
+        }
+
+        if let selection {
+          RuleMark(x: .value("Selected", selection.date))
+            .foregroundStyle(Color.gray.opacity(0.6))
+            .lineStyle(StrokeStyle(lineWidth: 1))
+            .annotation(
+              position: .top, spacing: 4,
+              overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
+            ) {
+              SelectionCard(
+                selection: selection, showsComposition: metric == .weight,
+                bmiCategory: metric == .bmi
+                  ? selection.reading.map { BMICategory(bmi: $0).title } : nil
+              ) {
+                valueText($0)
+              }
+            }
+          if let value = selection.reading ?? selection.forecast {
+            PointMark(
+              x: .value("Selected", selection.date),
+              y: .value(metric.title, display(value))
+            )
+            .symbolSize(70)
+            .foregroundStyle(.blue)
+          }
+        }
       }
+      .chartXSelection(value: $selectedDate)
+      .sensoryFeedback(.selection, trigger: selection?.date)
       .chartXScale(domain: firstDate...domainEnd)
       .chartYScale(domain: yDomain)
+      .animation(.easeInOut(duration: 0.25), value: yDomain)
       .chartYAxisLabel(axisLabel)
       .modifier(
         HorizontalScroll(enabled: scrolls, visibleLength: visibleLength, position: $scrollPosition)
       )
       .frame(height: 260)
-      .onAppear { scrollToLatest(lastDate: lastDate, visibleLength: visibleLength) }
-      .onChange(of: range) { scrollToLatest(lastDate: lastDate, visibleLength: visibleLength) }
-      .onChange(of: metric) { scrollToLatest(lastDate: lastDate, visibleLength: visibleLength) }
+      // Every switch opens at the latest weigh-ins, sized for the new range and metric
+      // (not the previous one's), with nothing selected.
+      .onAppear { scrollToLatest() }
+      .onChange(of: range) { scrollToLatest() }
+      .onChange(of: metric) { scrollToLatest() }
       .overlay {
         if daily.isEmpty {
           Text("No \(metric.title.lowercased()) readings yet")
@@ -200,9 +262,73 @@ struct WeightChart: View {
     }
   }
 
+  /// The day nearest a touch, or the forecast for a date past the latest weigh-in.
+  private func details(
+    at date: Date, series: MetricSeries, lastDate: Date, forecastEnd: Date?
+  ) -> ChartSelection? {
+    if date > lastDate, let forecastEnd, date <= forecastEnd, let projection = analysis.projection {
+      return ChartSelection(date: date, forecast: projection.weight(at: date))
+    }
+    let points = series.daily
+    guard !points.isEmpty else { return nil }
+    // The first point at or after `date`, then whichever neighbour is nearer.
+    var low = 0
+    var high = points.count - 1
+    while low < high {
+      let middle = (low + high) / 2
+      if points[middle].date < date { low = middle + 1 } else { high = middle }
+    }
+    var index = low
+    if index > 0,
+      abs(points[index - 1].date.timeIntervalSince(date))
+        < abs(points[index].date.timeIntervalSince(date))
+    {
+      index -= 1
+    }
+    let point = points[index]
+    let trend = index < series.trend.count ? series.trend[index].value : nil
+    return ChartSelection(
+      date: point.date, reading: point.value, trend: trend,
+      sample: model.samples.first { $0.date == point.date })
+  }
+
+  /// A value of the chart's metric in its unit: "182.4 lb", "24.1%", "29.4".
+  private func valueText(_ value: Double) -> String {
+    switch metric {
+    case .weight, .leanMass: unit.format(value)
+    case .bodyFat: "\(value.formatted(.number.precision(.fractionLength(1))))%"
+    case .bmi: value.formatted(.number.precision(.fractionLength(1)))
+    }
+  }
+
   /// Shows the latest weigh-ins, at the right of the window.
-  private func scrollToLatest(lastDate: Date, visibleLength: TimeInterval) {
-    scrollPosition = lastDate.addingTimeInterval(-visibleLength)
+  /// Where the visible window starts when it shows the latest weigh-ins, for the
+  /// current range and metric.
+  private var latestWindowStart: Date {
+    let series = model.series(for: metric)
+    let firstDate = series.daily.first?.date ?? .now
+    let lastDate = series.daily.last?.date ?? .now
+    let windowStart = max(range.start(from: lastDate) ?? firstDate, firstDate)
+    let visibleLength = max(lastDate.timeIntervalSince(windowStart), 86_400)
+    return lastDate.addingTimeInterval(-visibleLength)
+  }
+
+  private func scrollToLatest() {
+    selectedDate = nil
+    scrollPosition = latestWindowStart
+  }
+
+  /// Weight over 3 months at the latest weigh-ins. (A touch selection ends when the
+  /// finger lifts, so it doesn't count; otherwise the button would flicker in mid-drag.)
+  private var isDefaultView: Bool {
+    metric == .weight && range == .quarter
+      && abs(scrollPosition.timeIntervalSince(latestWindowStart)) < 86_400
+  }
+
+  private func resetView() {
+    metric = .weight
+    range = .quarter
+    scrollToLatest()
   }
 
   /// The y range for the values on screen, padded a little, plus the goal and next
@@ -219,7 +345,12 @@ struct WeightChart: View {
     }
     guard let low = values.min(), let high = values.max() else { return 0...1 }
     let padding = max((high - low) * 0.08, 0.5)
-    return (low - padding)...(high + padding)
+    // Round outward to a step that suits the span: 1, 2, 5 or 10 units.
+    let span = high - low + 2 * padding
+    let step: Double = span <= 8 ? 1 : span <= 20 ? 2 : span <= 50 ? 5 : 10
+    let bottom = ((low - padding) / step).rounded(.down) * step
+    let top = ((high + padding) / step).rounded(.up) * step
+    return bottom...top
   }
 }
 
@@ -238,5 +369,56 @@ private struct HorizontalScroll: ViewModifier {
     } else {
       content
     }
+  }
+}
+
+/// What the chart shows for a touched day.
+struct ChartSelection {
+  var date: Date
+  /// That day's weigh-in, in the chart's metric.
+  var reading: Double? = nil
+  var trend: Double? = nil
+  /// The forecast, for a date past the latest weigh-in.
+  var forecast: Double? = nil
+  /// The weigh-in itself, for its body fat and lean mass.
+  var sample: WeightSample? = nil
+}
+
+/// The small card above the line where the chart is touched.
+private struct SelectionCard: View {
+  @Environment(AppModel.self) private var model
+  let selection: ChartSelection
+  let showsComposition: Bool
+  var bmiCategory: String? = nil
+  let format: (Double) -> String
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(selection.date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day().year())
+        .font(.caption2)
+        .foregroundStyle(.secondary)
+      if let reading = selection.reading { row("Scale", format(reading)) }
+      if let trend = selection.trend { row("Trend", format(trend)) }
+      if let forecast = selection.forecast { row("Forecast", format(forecast)) }
+      if let bmiCategory { row("Category", bmiCategory) }
+      if showsComposition, let sample = selection.sample {
+        if let fat = sample.bodyFatPercent {
+          row("Body fat", "\(fat.formatted(.number.precision(.fractionLength(1))))%")
+        }
+        if let lean = sample.leanKilograms { row("Lean", model.unit.format(lean)) }
+      }
+    }
+    .padding(8)
+    .frame(minWidth: 130)
+    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+  }
+
+  private func row(_ label: String, _ value: String) -> some View {
+    HStack {
+      Text(label).foregroundStyle(.secondary)
+      Spacer(minLength: 8)
+      Text(value).fontWeight(.semibold)
+    }
+    .font(.caption)
   }
 }

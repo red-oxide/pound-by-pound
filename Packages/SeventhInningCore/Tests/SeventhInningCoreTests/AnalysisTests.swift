@@ -384,4 +384,85 @@ final class AnalysisTests: XCTestCase {
     assertWeights(milestones, [155 * pound, 160 * pound, 162 * pound])
     XCTAssertEqual(milestones[0].title(mode: .amount, isLoss: false, unit: .pounds), "5 lb gained")
   }
+
+  func testAmountMilestonesGetForecastDatesWithTheAppDefaults() throws {
+    // 230 lb to 190 lb, a milestone every 5 lb; losing about 1.4 lb a week for 9 weeks.
+    let pound = WeightUnit.kilogramsPerPound
+    let samples = (0..<63).map { day -> WeightSample in
+      let noise = day.isMultiple(of: 3) ? 0.6 : (day.isMultiple(of: 2) ? -0.4 : 0.1)
+      return WeightSample(
+        date: date(Double(day)), kilograms: (230 - 0.2 * Double(day) + noise) * pound)
+    }
+    let goal = Goal(
+      startDate: day0, startKilograms: 230 * pound, targetKilograms: 190 * pound,
+      milestoneMode: .amount, milestoneStepKilograms: 5 * pound)
+    for basis in ProgressBasis.allCases {
+      for model in ForecastModel.allCases where model != .curve {
+        let analysis = WeightAnalysis(
+          samples: samples, goal: goal, basis: basis, smoothing: .medium, model: model,
+          projectionWindowDays: 56, now: date(63), calendar: calendar)
+        XCTAssertEqual(analysis.milestones.count, 8)
+        for milestone in analysis.milestones where !milestone.isReached {
+          XCTAssertNotNil(
+            milestone.projectedOn, "\(basis) \(model): \(milestone.id) has no date")
+        }
+      }
+    }
+  }
+
+  func testBMICategories() {
+    XCTAssertEqual(BMICategory(bmi: 17), .underweight)
+    XCTAssertEqual(BMICategory(bmi: 18.5), .healthy)
+    XCTAssertEqual(BMICategory(bmi: 24.9), .healthy)
+    XCTAssertEqual(BMICategory(bmi: 25), .overweight)
+    XCTAssertEqual(BMICategory(bmi: 34.9), .obesity1)
+    XCTAssertEqual(BMICategory(bmi: 41), .obesity3)
+    XCTAssertEqual(BMICategory.healthy.rangeDescription, "18.5 to 24.9")
+    XCTAssertEqual(BMICategory.underweight.rangeDescription, "Below 18.5")
+    XCTAssertEqual(BMICategory.obesity3.rangeDescription, "40 and over")
+  }
+
+  func testBMIScaleFromAWeighIn() throws {
+    // 1.8 m tall: 97.2 kg is a BMI of 30.
+    let scale = try XCTUnwrap(BMIScale(kilograms: 97.2, bmi: 30))
+    XCTAssertEqual(scale.heightSquared, 3.24, accuracy: 1e-9)
+    XCTAssertEqual(scale.kilograms(atBMI: 25), 81, accuracy: 1e-9)
+    let healthy = scale.kilograms(for: .healthy)
+    XCTAssertEqual(try XCTUnwrap(healthy.low), 59.94, accuracy: 1e-9)
+    XCTAssertEqual(try XCTUnwrap(healthy.high), 81, accuracy: 1e-9)
+    XCTAssertEqual(scale.changeToHealthy(from: 97.2), -16.2, accuracy: 1e-9)
+    XCTAssertEqual(scale.changeToHealthy(from: 70), 0)
+    XCTAssertEqual(scale.changeToHealthy(from: 55), 4.94, accuracy: 1e-9)
+  }
+
+  func testCurveThatLevelsOffBeforeTheGoalFallsBackToSlowing() throws {
+    // Losing 0.3 kg/day at first and easing: the fitted curve bottoms out near 94.4 kg.
+    let samples = (0..<28).map { day -> WeightSample in
+      let x = Double(day)
+      return WeightSample(date: date(x), kilograms: 100 - 0.3 * x + 0.004 * x * x)
+    }
+    let goal = Goal(
+      startDate: day0, startKilograms: 100, targetKilograms: 90, milestoneMode: .amount,
+      milestoneStepKilograms: 2)
+    let analysis = WeightAnalysis(
+      samples: samples, goal: goal, basis: .scale, model: .curve, projectionWindowDays: 28,
+      now: date(28), calendar: calendar)
+    XCTAssertTrue(analysis.curveFellBack)
+    guard case .exponential = try XCTUnwrap(analysis.projection).shape else {
+      return XCTFail("expected the slowing forecast")
+    }
+    for milestone in analysis.milestones where !milestone.isReached {
+      XCTAssertNotNil(milestone.projectedOn, "\(milestone.id) has no date")
+    }
+
+    // A curve that does reach the goal keeps its shape.
+    let reachable = Goal(startDate: day0, startKilograms: 100, targetKilograms: 94.6)
+    let kept = WeightAnalysis(
+      samples: samples, goal: reachable, basis: .scale, model: .curve, projectionWindowDays: 28,
+      now: date(28), calendar: calendar)
+    XCTAssertFalse(kept.curveFellBack)
+    guard case .quadratic = try XCTUnwrap(kept.projection).shape else {
+      return XCTFail("expected the curve")
+    }
+  }
 }
