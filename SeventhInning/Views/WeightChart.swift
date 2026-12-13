@@ -210,7 +210,8 @@ struct WeightChart: View {
             ) {
               SelectionCard(
                 selection: selection, showsComposition: metric == .weight,
-                bmiCategory: metric == .bmi ? selection.reading.map { BMICategory(bmi: $0).title } : nil
+                bmiCategory: metric == .bmi
+                  ? selection.reading.map { BMICategory(bmi: $0).title } : nil
               ) {
                 valueText($0)
               }

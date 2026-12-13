@@ -356,7 +356,8 @@ struct BMIBar: View {
             let high = min(category.upperBound ?? range.upperBound, range.upperBound)
             Rectangle()
               .fill(category.color)
-              .frame(width: max((high - low) / (range.upperBound - range.lowerBound) * width - 1, 0))
+              .frame(
+                width: max((high - low) / (range.upperBound - range.lowerBound) * width - 1, 0))
           }
         }
         .frame(height: 8)
@@ -417,7 +418,8 @@ struct BMICategoriesView: View {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
               Circle().fill(category.color).frame(width: 10, height: 10)
               VStack(alignment: .leading, spacing: 2) {
-                Text(category.title).fontWeight(bmi.map { BMICategory(bmi: $0) == category } == true ? .bold : .regular)
+                Text(category.title).fontWeight(
+                  bmi.map { BMICategory(bmi: $0) == category } == true ? .bold : .regular)
                 Text("BMI \(category.rangeDescription)")
                   .font(.caption)
                   .foregroundStyle(.secondary)
@@ -455,7 +457,9 @@ struct BMICategoriesView: View {
   /// "Under 142 lb", "142–191 lb", "Over 268 lb".
   private func weights(_ category: BMICategory, scale: BMIScale, unit: WeightUnit) -> String {
     let range = scale.kilograms(for: category)
-    let format = { (kg: Double) in unit.fromKilograms(kg).formatted(.number.precision(.fractionLength(0))) }
+    let format = { (kg: Double) in
+      unit.fromKilograms(kg).formatted(.number.precision(.fractionLength(0)))
+    }
     switch (range.low, range.high) {
     case (nil, let high?): return "Under \(format(high)) \(unit.symbol)"
     case (let low?, nil): return "\(format(low)) \(unit.symbol) and over"
@@ -464,4 +468,3 @@ struct BMICategoriesView: View {
     }
   }
 }
-
