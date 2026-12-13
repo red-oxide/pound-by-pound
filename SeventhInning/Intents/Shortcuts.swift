@@ -10,7 +10,7 @@ import SeventhInningCore
 struct LogWeightIntent: AppIntent {
   static let title: LocalizedStringResource = "Log Weight"
   static let description = IntentDescription(
-    "Saves a weight to Apple Health, where Pound by Pound picks it up.")
+    "Saves a weight to the Health app, where Pound by Pound picks it up.")
 
   @Parameter(
     title: "Weight",
