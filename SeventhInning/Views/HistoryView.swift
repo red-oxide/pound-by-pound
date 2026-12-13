@@ -104,6 +104,14 @@ struct HistoryView: View {
               )
               .font(.caption)
               .foregroundStyle(.secondary)
+              if let pregnancy = model.pregnancies.containing(sample.date) {
+                Label(
+                  "Pregnancy · week \(pregnancy.weekNumber(at: sample.date)) · \(model.unit.formatDelta(pregnancy.gain(at: sample.kilograms)))",
+                  systemImage: "heart"
+                )
+                .font(.caption)
+                .foregroundStyle(.pink)
+              }
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {

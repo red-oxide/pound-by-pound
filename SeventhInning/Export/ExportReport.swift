@@ -35,7 +35,8 @@ struct ExportBuilder {
     if options.csv {
       let url = folder.appending(path: "\(name) weigh-ins.csv")
       try Export.weighInsCSV(
-        rows, fields: Array(options.fields), goal: model.goal, unit: model.unit
+        rows, fields: Array(options.fields), goal: model.goal, unit: model.unit,
+        pregnancies: model.pregnancies
       )
       .write(to: url, atomically: true, encoding: .utf8)
       files.append(url)
@@ -150,7 +151,9 @@ struct ReportPDF {
         let slice = Array(rows[start..<min(start + Self.rowsPerPage, rows.count)])
         pages.append(
           AnyView(
-            ReportTable(rows: slice, fields: fields, goal: goal, unit: model.unit)))
+            ReportTable(
+              rows: slice, fields: fields, goal: goal, unit: model.unit,
+              pregnancies: model.pregnancies)))
       }
     }
     if pages.isEmpty {
@@ -370,6 +373,7 @@ private struct ReportTable: View {
   let fields: [ExportField]
   let goal: Goal?
   let unit: WeightUnit
+  let pregnancies: [Pregnancy]
 
   var body: some View {
     Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 3) {
@@ -398,6 +402,7 @@ private struct ReportTable: View {
     case .bodyFat: "Fat %"
     case .leanMass: "Lean"
     case .bmi: "BMI"
+    case .pregnancyWeek: "Preg. wk"
     case .source: "Source"
     }
   }
@@ -413,6 +418,8 @@ private struct ReportTable: View {
     case .bodyFat: sample.bodyFatPercent.map { "\($0.formatted(one))%" } ?? "–"
     case .leanMass: sample.leanKilograms.map(unit.format) ?? "–"
     case .bmi: sample.bmi.map { $0.formatted(one) } ?? "–"
+    case .pregnancyWeek:
+      pregnancies.containing(sample.date).map { "\($0.weekNumber(at: sample.date))" } ?? "–"
     case .source: sample.sourceName
     }
   }

@@ -28,7 +28,8 @@ struct WeightChart: View {
   }
 
   @Environment(AppModel.self) private var model
-  let goal: Goal
+  /// Nil during a pregnancy with no goal set.
+  let goal: Goal?
 
   /// The most points drawn per screenful: plenty for a phone-wide chart, and few enough
   /// that switching metric or range stays quick with years of weigh-ins.
@@ -73,12 +74,41 @@ struct WeightChart: View {
     }
   }
 
-  private var showsGoal: Bool { metric == .weight }
+  /// The goal, milestones and forecast: only on weight, and paused during a pregnancy.
+  private var showsGoal: Bool {
+    metric == .weight && goal != nil && model.activePregnancy == nil
+  }
+
+  /// One week of a pregnancy's recommended range, as weights.
+  struct BandPoint {
+    let date: Date
+    let low: Double
+    let high: Double
+  }
+
+  /// The recommended gain for each pregnancy, as weights, week by week.
+  private func pregnancyBands() -> [(pregnancy: Pregnancy, points: [BandPoint])] {
+    guard metric == .weight else { return [] }
+    return model.pregnancies.compactMap { pregnancy in
+      guard pregnancy.recommendedTotal != nil else { return nil }
+      let end = min(pregnancy.expectedEnd, Date.now.addingTimeInterval(7 * 86_400))
+      let weeks = Int(pregnancy.weeks(at: end).rounded(.up))
+      guard weeks > 0 else { return nil }
+      let points = (0...weeks).compactMap { week -> BandPoint? in
+        let date = min(pregnancy.startDate.addingTimeInterval(Double(week) * 7 * 86_400), end)
+        guard let range = pregnancy.recommendedGain(at: date) else { return nil }
+        return BandPoint(
+          date: date, low: pregnancy.prePregnancyKilograms + range.lowerBound,
+          high: pregnancy.prePregnancyKilograms + range.upperBound)
+      }
+      return (pregnancy, points)
+    }
+  }
 
   /// Projection drawn from the latest reading to the goal, capped so a slow pace doesn't
   /// squash the history into a sliver.
   private func forecastLine(lastDate: Date, visibleLength: TimeInterval) -> [DataPoint] {
-    guard showsGoal, showForecast, let projection = analysis.projection,
+    guard showsGoal, showForecast, let goal, let projection = analysis.projection,
       !analysis.isTrendingAway(from: goal)
     else { return [] }
     let span = max(visibleLength, 30 * 86_400)
@@ -144,11 +174,17 @@ struct WeightChart: View {
     let shownEnd =
       (scrolls ? scrollPosition.addingTimeInterval(visibleLength) : domainEnd)
       .addingTimeInterval(margin)
+    let bands = pregnancyBands()
     let yDomain = yRange(
-      [daily, trend, forecast].flatMap { $0 }.filter {
-        $0.date >= shownStart && $0.date <= shownEnd
-      }
-      .map { display($0.value) },
+      ([daily, trend, forecast]
+        + bands.map { band in
+          band.points.flatMap {
+            [DataPoint(date: $0.date, value: $0.low), DataPoint(date: $0.date, value: $0.high)]
+          }
+        }).flatMap { $0 }.filter {
+          $0.date >= shownStart && $0.date <= shownEnd
+        }
+        .map { display($0.value) },
       // Make room for the goal and milestone lines only around today, not when
       // scrolled back through older history.
       includeGoalLines: shownEnd >= lastDate)
@@ -175,6 +211,29 @@ struct WeightChart: View {
         .accessibilityHidden(isDefaultView)
 
       Chart {
+        // Pregnancies are shaded, so weight gained then reads as pregnancy weight.
+        ForEach(model.pregnancies) { pregnancy in
+          RectangleMark(
+            xStart: .value("Start", max(pregnancy.startDate, firstDate)),
+            xEnd: .value("End", min(pregnancy.expectedEnd, domainEnd))
+          )
+          .foregroundStyle(.pink.opacity(0.07))
+          .annotation(position: .top, alignment: .leading) {
+            Text("Pregnancy").font(.caption2).foregroundStyle(.pink)
+          }
+        }
+        ForEach(bands, id: \.pregnancy.id) { band in
+          ForEach(band.points, id: \.date) { point in
+            AreaMark(
+              x: .value("Date", point.date),
+              yStart: .value("Recommended", display(point.low)),
+              yEnd: .value("Recommended", display(point.high)),
+              series: .value("Band", band.pregnancy.id.uuidString)
+            )
+            .foregroundStyle(.pink.opacity(0.18))
+          }
+        }
+
         ForEach(daily, id: \.date) { point in
           PointMark(
             x: .value("Date", point.date),
@@ -214,7 +273,7 @@ struct WeightChart: View {
             }
         }
 
-        if showsGoal, showForecast || analysis.milestones.last?.isReached == true {
+        if showsGoal, let goal, showForecast || analysis.milestones.last?.isReached == true {
           RuleMark(y: .value("Goal", unit.fromKilograms(goal.targetKilograms)))
             .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
             .foregroundStyle(.green)
@@ -248,8 +307,16 @@ struct WeightChart: View {
                 bmiCategory: metric == .bmi
                   ? selection.reading.map { BMICategory(bmi: $0).title } : nil,
                 bodyWeight: metric == .weight
-                  ? (selection.trend ?? selection.reading ?? selection.forecast).map {
-                    BodyWeightPercent.format(goal.bodyWeightChangePercent(at: $0))
+                  ? goal.flatMap { goal in
+                    (selection.trend ?? selection.reading ?? selection.forecast).map {
+                      BodyWeightPercent.format(goal.bodyWeightChangePercent(at: $0))
+                    }
+                  } : nil,
+                pregnancy: metric == .weight
+                  ? model.pregnancies.containing(selection.date).flatMap { pregnancy in
+                    (selection.reading ?? selection.trend).map {
+                      "Week \(pregnancy.weekNumber(at: selection.date)) · \(unit.formatDelta(pregnancy.gain(at: $0)))"
+                    }
                   } : nil
               ) {
                 valueText($0)
@@ -385,7 +452,7 @@ struct WeightChart: View {
       if let next = analysis.nextMilestone, next.kind != .goal {
         values.append(unit.fromKilograms(next.targetKilograms))
       }
-      if showForecast || analysis.milestones.last?.isReached == true {
+      if let goal, showForecast || analysis.milestones.last?.isReached == true {
         values.append(unit.fromKilograms(goal.targetKilograms))
       }
     }
@@ -420,6 +487,8 @@ private struct SelectionCard: View {
   var bmiCategory: String? = nil
   /// The change since the start as a percent of body weight, on the weight chart.
   var bodyWeight: String? = nil
+  /// "Week 24 · +7.1 kg" on a day during a pregnancy.
+  var pregnancy: String? = nil
   let format: (Double) -> String
 
   var body: some View {
@@ -432,6 +501,7 @@ private struct SelectionCard: View {
       if let forecast = selection.forecast { row("Forecast", format(forecast)) }
       if let bmiCategory { row("Category", bmiCategory) }
       if let bodyWeight { row("Body weight", bodyWeight) }
+      if let pregnancy { row("Pregnancy", pregnancy) }
       if showsComposition, let sample = selection.sample {
         if let fat = sample.bodyFatPercent {
           row("Body fat", "\(fat.formatted(.number.precision(.fractionLength(1))))%")

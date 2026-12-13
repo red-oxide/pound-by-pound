@@ -27,10 +27,11 @@ final class AppModel {
     static let weeklyDay = "weeklySummaryWeekday"
     static let weeklyMinutes = "weeklySummaryMinutes"
     static let pastGoals = "pastGoals"
+    static let pregnancies = "pregnancies"
     /// Kept in iCloud too, so they survive a new phone or a reinstall.
     static let synced: Set<String> = [
       goal, unit, window, basis, smoothing, model, reminderOn, reminderMinutes, weeklyOn,
-      weeklyDay, weeklyMinutes, pastGoals,
+      weeklyDay, weeklyMinutes, pastGoals, pregnancies,
     ]
   }
 
@@ -52,6 +53,11 @@ final class AppModel {
   private(set) var goal: Goal?
   /// Goals you've finished or replaced, newest first.
   private(set) var pastGoals: [GoalRecord] = []
+  /// Pregnancies, newest first. While one is going, the goal is paused.
+  private(set) var pregnancies: [Pregnancy] = []
+
+  /// The pregnancy going on now, if any. Never in sample mode.
+  var activePregnancy: Pregnancy? { isSampleMode ? nil : pregnancies.active }
   private(set) var isLoading = false
   private(set) var healthConnected: Bool
   /// Showing made-up weigh-ins and a made-up goal, so the app can be tried without
@@ -172,7 +178,47 @@ final class AppModel {
       goal = Self.savedGoal(in: defaults)
     }
     pastGoals = Self.savedPastGoals(in: defaults)
+    pregnancies = Self.savedPregnancies(in: defaults)
     settings.observe { [weak self] changed in self?.settingsChangedElsewhere(changed) }
+  }
+
+  private static func savedPregnancies(in defaults: UserDefaults) -> [Pregnancy] {
+    defaults.data(forKey: Keys.pregnancies)
+      .flatMap { try? JSONDecoder().decode([Pregnancy].self, from: $0) } ?? []
+  }
+
+  // MARK: Pregnancy
+
+  /// Adds a pregnancy, or saves changes to one already here.
+  func savePregnancy(_ pregnancy: Pregnancy) {
+    let wasActive = activePregnancy != nil
+    if let index = pregnancies.firstIndex(where: { $0.id == pregnancy.id }) {
+      pregnancies[index] = pregnancy
+    } else {
+      pregnancies.append(pregnancy)
+    }
+    pregnancies.sort { $0.dueDate > $1.dueDate }
+    pregnanciesChanged(wasActive: wasActive)
+  }
+
+  func deletePregnancy(_ pregnancy: Pregnancy) {
+    let wasActive = activePregnancy != nil
+    pregnancies.removeAll { $0.id == pregnancy.id }
+    pregnanciesChanged(wasActive: wasActive)
+  }
+
+  private func pregnanciesChanged(wasActive: Bool) {
+    settings.set(try? JSONEncoder().encode(pregnancies), forKey: Keys.pregnancies)
+    // Coming back to the goal: don't announce milestones passed while it was paused.
+    if wasActive, activePregnancy == nil { markReachedAsNotified() }
+    recompute()
+  }
+
+  /// A starting point for the pre-pregnancy weight: the last weigh-in before it began,
+  /// or failing that the first one after.
+  func suggestedPrePregnancyKilograms(dueDate: Date) -> Double? {
+    let start = dueDate.addingTimeInterval(-Pregnancy.fullTermWeeks * 7 * 86_400)
+    return samples.last { $0.date < start }?.kilograms ?? samples.first?.kilograms
   }
 
   private static func savedPastGoals(in defaults: UserDefaults) -> [GoalRecord] {
@@ -246,6 +292,10 @@ final class AppModel {
     if let value = storedInt(Keys.weeklyDay), value != weeklyDay { weeklyDay = value }
     if let value = storedInt(Keys.weeklyMinutes), value != weeklyMinutes { weeklyMinutes = value }
     if changed.contains(Keys.pastGoals) { pastGoals = Self.savedPastGoals(in: defaults) }
+    if changed.contains(Keys.pregnancies) {
+      pregnancies = Self.savedPregnancies(in: defaults)
+      recompute()
+    }
     if changed.contains(Keys.goal), !isSampleMode {
       goal = Self.savedGoal(in: defaults)
       recompute()
@@ -470,7 +520,7 @@ final class AppModel {
     let center = UNUserNotificationCenter.current()
     center.removePendingNotificationRequests(
       withIdentifiers: (0..<8).map(Self.reminderID) + [Self.weeklyID])
-    guard !isSampleMode, let goal, !samples.isEmpty else { return }
+    guard !isSampleMode, goal != nil || activePregnancy != nil, !samples.isEmpty else { return }
     let calendar = Calendar.current
     let now = Date.now
     let today = calendar.startOfDay(for: now)
@@ -497,8 +547,13 @@ final class AppModel {
       }
     }
 
-    if weeklyOn,
-      let summary = WeeklySummary.make(goal: goal, analysis: analysis, unit: unit, now: now),
+    let summary =
+      if let pregnancy = activePregnancy {
+        WeeklySummary.make(pregnancy: pregnancy, analysis: analysis, unit: unit, now: now)
+      } else {
+        goal.flatMap { WeeklySummary.make(goal: $0, analysis: analysis, unit: unit, now: now) }
+      }
+    if weeklyOn, let summary,
       let fire = calendar.nextDate(
         after: now,
         matching: DateComponents(
@@ -533,7 +588,12 @@ final class AppModel {
   private func updateWidgets() {
     // Made-up weigh-ins stay out of the widgets.
     guard !isSampleMode, !samples.isEmpty || goal == nil else { return }
-    let snapshot = goal.flatMap { ProgressSnapshot(goal: $0, analysis: analysis, unit: unit) }
+    let snapshot =
+      if let pregnancy = activePregnancy {
+        ProgressSnapshot(pregnancy: pregnancy, goal: goal, analysis: analysis, unit: unit)
+      } else {
+        goal.flatMap { ProgressSnapshot(goal: $0, analysis: analysis, unit: unit) }
+      }
     var previous = SnapshotStore.load()
     previous?.updated = snapshot?.updated ?? .distantPast
     guard snapshot != previous else { return }
@@ -542,7 +602,8 @@ final class AppModel {
   }
 
   private func notifyNewMilestones() async {
-    guard let goal, !isSampleMode else { return }
+    // Milestones are paused during a pregnancy.
+    guard let goal, !isSampleMode, activePregnancy == nil else { return }
     var notified = Set(defaults.stringArray(forKey: Keys.notified) ?? [])
     let newlyReached = analysis.milestones.filter { $0.isReached && !notified.contains($0.id) }
     guard !newlyReached.isEmpty else { return }

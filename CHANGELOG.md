@@ -61,3 +61,10 @@ starting at 0 (26.0.0, then 26.0.1 for a fix, 26.1.0, and 27.0.0 in January).
   in Pound by Pound", also in Spotlight and the Shortcuts app.
 - Past goals: clearing a goal or starting a new one keeps the old one, with its
   result, change, body weight percent and the dates each milestone was reached.
+- Pregnancy tracking: enter a due date and your weight before pregnancy, and
+  Today, the widgets and the weekly summary show the week, the gain so far and
+  the recommended range for that stage (US Institute of Medicine 2009
+  guidelines, by pre-pregnancy BMI, including twins). Your goal pauses until it
+  ends. Past pregnancies are kept, shaded on the chart with their recommended
+  band, marked in History, and exportable as a column, so pregnancy weight is
+  told apart from other changes. You can also add a past pregnancy.

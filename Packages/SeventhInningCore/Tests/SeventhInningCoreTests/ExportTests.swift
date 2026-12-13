@@ -85,6 +85,23 @@ final class ExportTests: XCTestCase {
     XCTAssertTrue(lines[1].contains(",98.0,-2.0,2026-"))
   }
 
+  func testPregnancyWeekColumn() {
+    let pregnancy = Pregnancy(
+      dueDate: date(40 * 7 - 1), endDate: date(275), prePregnancyKilograms: 60,
+      heightSquared: nil)
+    let rows = [
+      ExportRow(sample: WeightSample(date: date(24 * 7), kilograms: 66), trendKilograms: nil),
+      ExportRow(sample: WeightSample(date: date(400), kilograms: 61), trendKilograms: nil),
+    ]
+    let csv = Export.weighInsCSV(
+      rows, fields: [.weight, .pregnancyWeek], goal: nil, unit: .kilograms,
+      pregnancies: [pregnancy], timeZone: utc)
+    let lines = csv.split(separator: "\n", omittingEmptySubsequences: false)
+    XCTAssertEqual(lines[0], "Date,Time,Weight (kg),Pregnancy week")
+    XCTAssertTrue(lines[1].hasSuffix(",66.0,24"), String(lines[1]))
+    XCTAssertTrue(lines[2].hasSuffix(",61.0,"), String(lines[2]))
+  }
+
   func testEscape() {
     XCTAssertEqual(Export.escape("plain"), "plain")
     XCTAssertEqual(Export.escape("a \"b\""), "\"a \"\"b\"\"\"")

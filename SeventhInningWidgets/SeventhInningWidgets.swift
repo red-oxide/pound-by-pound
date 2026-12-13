@@ -107,6 +107,14 @@ struct ProgressWidgetView: View {
   let snapshot: ProgressSnapshot?
 
   var body: some View {
+    if let s = snapshot, let pregnancy = s.pregnancy {
+      PregnancyWidgetView(pregnancy: pregnancy, unit: s.unit)
+    } else {
+      goalBody
+    }
+  }
+
+  @ViewBuilder private var goalBody: some View {
     switch family {
     case .accessoryCircular: circular
     case .accessoryRectangular: rectangular
@@ -222,7 +230,9 @@ struct MilestoneWidgetView: View {
   let snapshot: ProgressSnapshot?
 
   var body: some View {
-    if family == .systemSmall {
+    if let s = snapshot, let pregnancy = s.pregnancy {
+      PregnancyWidgetView(pregnancy: pregnancy, unit: s.unit)
+    } else if family == .systemSmall {
       small
     } else {
       medium
@@ -339,5 +349,80 @@ struct MilestoneWidgetView: View {
     }
     .foregroundStyle(Palette.cream)
     .containerBackground(Palette.night, for: .widget)
+  }
+}
+
+/// During a pregnancy, every widget shows the week and the gain against the
+/// recommended range instead of the goal.
+struct PregnancyWidgetView: View {
+  @Environment(\.widgetFamily) private var family
+  let pregnancy: PregnancySnapshot
+  let unit: WeightUnit
+
+  private var range: String? {
+    guard let low = pregnancy.recommendedLow, let high = pregnancy.recommendedHigh else {
+      return nil
+    }
+    return "\(unit.number(low))–\(unit.format(high))"
+  }
+
+  private var inRange: Bool? {
+    guard let low = pregnancy.recommendedLow, let high = pregnancy.recommendedHigh else {
+      return nil
+    }
+    return pregnancy.gainKilograms >= low && pregnancy.gainKilograms <= high
+  }
+
+  var body: some View {
+    switch family {
+    case .accessoryCircular:
+      VStack(spacing: 0) {
+        Text("WK").font(.caption2)
+        Text("\(pregnancy.week)").font(.title2.weight(.bold))
+      }
+      .containerBackground(.clear, for: .widget)
+    case .accessoryInline:
+      Text("Week \(pregnancy.week) · \(unit.formatDelta(pregnancy.gainKilograms))")
+        .containerBackground(.clear, for: .widget)
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        Text("Week \(pregnancy.week) · \(unit.formatDelta(pregnancy.gainKilograms))")
+          .font(.headline)
+        if let range { Text("Recommended \(range)") }
+        Text("Due \(pregnancy.dueDate.formatted(.dateTime.month(.abbreviated).day()))")
+          .foregroundStyle(.secondary)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .containerBackground(.clear, for: .widget)
+    default:
+      VStack(alignment: .leading, spacing: 4) {
+        Text("WEEK \(pregnancy.week)")
+          .font(.caption2.weight(.semibold))
+          .foregroundStyle(Palette.accent)
+        Text(unit.formatDelta(pregnancy.gainKilograms))
+          .font(.system(.title, design: .rounded).weight(.bold))
+          .minimumScaleFactor(0.6)
+        Text("so far").font(.caption2).foregroundStyle(Palette.cream.opacity(0.7))
+        Spacer(minLength: 0)
+        if let range {
+          Text("Recommended \(range)")
+            .font(.caption2)
+            .foregroundStyle(Palette.cream.opacity(0.8))
+            .lineLimit(2)
+            .minimumScaleFactor(0.7)
+        }
+        if let inRange {
+          Label(
+            inRange ? "In range" : "Outside range",
+            systemImage: inRange ? "checkmark.circle" : "info.circle"
+          )
+          .font(.caption2.weight(.semibold))
+          .foregroundStyle(inRange ? Color.green : Palette.accent)
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .foregroundStyle(Palette.cream)
+      .containerBackground(Palette.night, for: .widget)
+    }
   }
 }
