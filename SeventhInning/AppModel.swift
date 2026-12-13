@@ -21,8 +21,16 @@ final class AppModel {
     static let healthRequested = "healthAuthorizationRequested"
     static let notified = "notifiedMilestones"
     static let sampleMode = "sampleMode"
+    static let reminderOn = "weighInReminder"
+    static let reminderMinutes = "weighInReminderMinutes"
+    static let weeklyOn = "weeklySummary"
+    static let weeklyDay = "weeklySummaryWeekday"
+    static let weeklyMinutes = "weeklySummaryMinutes"
     /// Kept in iCloud too, so they survive a new phone or a reinstall.
-    static let synced: Set<String> = [goal, unit, window, basis, smoothing, model]
+    static let synced: Set<String> = [
+      goal, unit, window, basis, smoothing, model, reminderOn, reminderMinutes, weeklyOn,
+      weeklyDay, weeklyMinutes,
+    ]
   }
 
   @ObservationIgnored private let health = HealthKitService()
@@ -93,6 +101,41 @@ final class AppModel {
     }
   }
 
+  /// A morning nudge on days without a weigh-in yet.
+  var reminderOn: Bool {
+    didSet {
+      settings.set(reminderOn, forKey: Keys.reminderOn)
+      notificationSettingsChanged()
+    }
+  }
+  /// Minutes after midnight for the weigh-in reminder.
+  var reminderMinutes: Int {
+    didSet {
+      settings.set(reminderMinutes, forKey: Keys.reminderMinutes)
+      scheduleNotifications()
+    }
+  }
+  /// A summary of the week, once a week.
+  var weeklyOn: Bool {
+    didSet {
+      settings.set(weeklyOn, forKey: Keys.weeklyOn)
+      notificationSettingsChanged()
+    }
+  }
+  /// 1 is Sunday, as in `Calendar`.
+  var weeklyDay: Int {
+    didSet {
+      settings.set(weeklyDay, forKey: Keys.weeklyDay)
+      scheduleNotifications()
+    }
+  }
+  var weeklyMinutes: Int {
+    didSet {
+      settings.set(weeklyMinutes, forKey: Keys.weeklyMinutes)
+      scheduleNotifications()
+    }
+  }
+
   init() {
     let defaults = UserDefaults.standard
     unit = defaults.string(forKey: Keys.unit).flatMap(WeightUnit.init(rawValue:)) ?? .localeDefault
@@ -108,6 +151,16 @@ final class AppModel {
       defaults.string(forKey: Keys.smoothing).flatMap(TrendSmoothing.init(rawValue:)) ?? .medium
     forecastModel =
       defaults.string(forKey: Keys.model).flatMap(ForecastModel.init(rawValue:)) ?? .slowing
+    reminderOn = defaults.bool(forKey: Keys.reminderOn)
+    reminderMinutes =
+      defaults.object(forKey: Keys.reminderMinutes) == nil
+      ? 7 * 60 + 30 : defaults.integer(forKey: Keys.reminderMinutes)
+    weeklyOn = defaults.bool(forKey: Keys.weeklyOn)
+    weeklyDay =
+      defaults.object(forKey: Keys.weeklyDay) == nil ? 1 : defaults.integer(forKey: Keys.weeklyDay)
+    weeklyMinutes =
+      defaults.object(forKey: Keys.weeklyMinutes) == nil
+      ? 18 * 60 : defaults.integer(forKey: Keys.weeklyMinutes)
     healthConnected = defaults.bool(forKey: Keys.healthRequested)
     isSampleMode = defaults.bool(forKey: Keys.sampleMode)
     if isSampleMode {
@@ -116,6 +169,10 @@ final class AppModel {
       goal = Self.savedGoal(in: defaults)
     }
     settings.observe { [weak self] changed in self?.settingsChangedElsewhere(changed) }
+  }
+
+  private func storedInt(_ key: String) -> Int? {
+    defaults.object(forKey: key) == nil ? nil : defaults.integer(forKey: key)
   }
 
   /// Another device changed a synced setting: show it here too.
@@ -146,6 +203,17 @@ final class AppModel {
     {
       projectionWindowDays = defaults.integer(forKey: Keys.window)
     }
+    if defaults.bool(forKey: Keys.reminderOn) != reminderOn {
+      reminderOn = defaults.bool(forKey: Keys.reminderOn)
+    }
+    if defaults.bool(forKey: Keys.weeklyOn) != weeklyOn {
+      weeklyOn = defaults.bool(forKey: Keys.weeklyOn)
+    }
+    if let value = storedInt(Keys.reminderMinutes), value != reminderMinutes {
+      reminderMinutes = value
+    }
+    if let value = storedInt(Keys.weeklyDay), value != weeklyDay { weeklyDay = value }
+    if let value = storedInt(Keys.weeklyMinutes), value != weeklyMinutes { weeklyMinutes = value }
     if changed.contains(Keys.goal), !isSampleMode {
       goal = Self.savedGoal(in: defaults)
       recompute()
@@ -341,6 +409,80 @@ final class AppModel {
       metric == .weight || samples.contains { metric.value(of: $0) != nil }
     }
     updateWidgets()
+    scheduleNotifications()
+  }
+
+  // MARK: Reminders
+
+  /// Asks for permission when a reminder is turned on, then schedules.
+  private func notificationSettingsChanged() {
+    if reminderOn || weeklyOn {
+      Task {
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [
+          .alert, .sound,
+        ])
+        scheduleNotifications()
+      }
+    } else {
+      scheduleNotifications()
+    }
+  }
+
+  private static func reminderID(daysAhead: Int) -> String { "weigh-in-reminder-\(daysAhead)" }
+  private static let weeklyID = "weekly-summary"
+
+  /// Replaces the pending reminders: one each morning for the next week, skipping today
+  /// once you've weighed in, and the next weekly summary with this week's numbers. Run
+  /// after every refresh, so a new weigh-in cancels today's reminder.
+  private func scheduleNotifications() {
+    let center = UNUserNotificationCenter.current()
+    center.removePendingNotificationRequests(
+      withIdentifiers: (0..<8).map(Self.reminderID) + [Self.weeklyID])
+    guard !isSampleMode, let goal, !samples.isEmpty else { return }
+    let calendar = Calendar.current
+    let now = Date.now
+    let today = calendar.startOfDay(for: now)
+
+    if reminderOn {
+      let weighedInToday = samples.last.map { calendar.isDate($0.date, inSameDayAs: now) } ?? false
+      for daysAhead in 0..<7 {
+        if daysAhead == 0, weighedInToday { continue }
+        guard let day = calendar.date(byAdding: .day, value: daysAhead, to: today),
+          let fire = calendar.date(
+            bySettingHour: reminderMinutes / 60, minute: reminderMinutes % 60, second: 0, of: day),
+          fire > now
+        else { continue }
+        let content = UNMutableNotificationContent()
+        content.title = "Time to weigh in"
+        content.body = "Step on the scale to keep your trend and forecast up to date."
+        content.sound = .default
+        let trigger = UNCalendarNotificationTrigger(
+          dateMatching: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire),
+          repeats: false)
+        center.add(
+          UNNotificationRequest(
+            identifier: Self.reminderID(daysAhead: daysAhead), content: content, trigger: trigger))
+      }
+    }
+
+    if weeklyOn,
+      let summary = WeeklySummary.make(goal: goal, analysis: analysis, unit: unit, now: now),
+      let fire = calendar.nextDate(
+        after: now,
+        matching: DateComponents(
+          hour: weeklyMinutes / 60, minute: weeklyMinutes % 60, weekday: weeklyDay),
+        matchingPolicy: .nextTime)
+    {
+      let content = UNMutableNotificationContent()
+      content.title = summary.title
+      content.body = summary.body
+      content.sound = .default
+      let trigger = UNCalendarNotificationTrigger(
+        dateMatching: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire),
+        repeats: false)
+      center.add(
+        UNNotificationRequest(identifier: Self.weeklyID, content: content, trigger: trigger))
+    }
   }
 
   /// A metric's daily readings and trend for the chart. Weight comes from the analysis;

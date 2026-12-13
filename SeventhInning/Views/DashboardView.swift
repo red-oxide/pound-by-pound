@@ -23,6 +23,9 @@ struct DashboardView: View {
             if let next = model.analysis.nextMilestone {
               NextMilestoneCard(goal: goal, milestone: next)
             }
+            if let plateau = model.analysis.plateau(goal: goal) {
+              PlateauCard(plateau: plateau)
+            }
             ProjectionCard(goal: goal)
             CompositionCard(goal: goal)
             Card("Trends") {
@@ -74,6 +77,24 @@ private struct SampleDataBanner: View {
       .foregroundStyle(.secondary)
       Button("Use my own data") { Task { await model.endSampleMode() } }
         .buttonStyle(.borderedProminent)
+    }
+  }
+}
+
+/// The trend has held steady for a few weeks: say so, kindly.
+private struct PlateauCard: View {
+  @Environment(AppModel.self) private var model
+  let plateau: Plateau
+
+  var body: some View {
+    Card {
+      Label("Holding steady", systemImage: "equal.circle")
+        .font(.headline)
+      Text(
+        "Your trend has moved \(model.unit.format(abs(plateau.changeKilograms))) in \(plateau.days / 7) weeks. Plateaus are a normal part of changing weight: water, muscle and routines all shift. Keep weighing in; the forecast uses your longer-run pace, and the trend will show when things move again."
+      )
+      .font(.subheadline)
+      .foregroundStyle(.secondary)
     }
   }
 }
