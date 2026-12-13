@@ -434,4 +434,35 @@ final class AnalysisTests: XCTestCase {
     XCTAssertEqual(scale.changeToHealthy(from: 70), 0)
     XCTAssertEqual(scale.changeToHealthy(from: 55), 4.94, accuracy: 1e-9)
   }
+
+  func testCurveThatLevelsOffBeforeTheGoalFallsBackToSlowing() throws {
+    // Losing 0.3 kg/day at first and easing: the fitted curve bottoms out near 94.4 kg.
+    let samples = (0..<28).map { day -> WeightSample in
+      let x = Double(day)
+      return WeightSample(date: date(x), kilograms: 100 - 0.3 * x + 0.004 * x * x)
+    }
+    let goal = Goal(
+      startDate: day0, startKilograms: 100, targetKilograms: 90, milestoneMode: .amount,
+      milestoneStepKilograms: 2)
+    let analysis = WeightAnalysis(
+      samples: samples, goal: goal, basis: .scale, model: .curve, projectionWindowDays: 28,
+      now: date(28), calendar: calendar)
+    XCTAssertTrue(analysis.curveFellBack)
+    guard case .exponential = try XCTUnwrap(analysis.projection).shape else {
+      return XCTFail("expected the slowing forecast")
+    }
+    for milestone in analysis.milestones where !milestone.isReached {
+      XCTAssertNotNil(milestone.projectedOn, "\(milestone.id) has no date")
+    }
+
+    // A curve that does reach the goal keeps its shape.
+    let reachable = Goal(startDate: day0, startKilograms: 100, targetKilograms: 94.6)
+    let kept = WeightAnalysis(
+      samples: samples, goal: reachable, basis: .scale, model: .curve, projectionWindowDays: 28,
+      now: date(28), calendar: calendar)
+    XCTAssertFalse(kept.curveFellBack)
+    guard case .quadratic = try XCTUnwrap(kept.projection).shape else {
+      return XCTFail("expected the curve")
+    }
+  }
 }

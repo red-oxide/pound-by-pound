@@ -236,6 +236,13 @@ private struct ProjectionCard: View {
           LabeledContent("Goal on pace for") {
             Text(goalDate, format: .dateTime.month(.abbreviated).day().year())
           }
+          if analysis.curveFellBack {
+            Text(
+              "Your curve levels off before your goal, so these dates use Slowing pace instead."
+            )
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+          }
         } else if analysis.milestones.last?.isReached == true {
           Label("Goal reached", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
         } else {
