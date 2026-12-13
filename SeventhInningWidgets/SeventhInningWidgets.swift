@@ -206,14 +206,65 @@ struct MilestoneWidget: Widget {
     }
     .configurationDisplayName("Next Milestone")
     .description("Progress, your next milestone and when you're on pace to hit your goal.")
-    .supportedFamilies([.systemMedium])
+    .supportedFamilies([.systemSmall, .systemMedium])
   }
 }
 
 struct MilestoneWidgetView: View {
+  @Environment(\.widgetFamily) private var family
   let snapshot: ProgressSnapshot?
 
   var body: some View {
+    if family == .systemSmall {
+      small
+    } else {
+      medium
+    }
+  }
+
+  /// The next milestone, its weight and date, and the milestone dots.
+  private var small: some View {
+    Group {
+      if let s = snapshot {
+        VStack(alignment: .leading, spacing: 4) {
+          if let title = s.nextMilestoneTitle, let kg = s.nextMilestoneKilograms {
+            Text("NEXT MILESTONE")
+              .font(.caption2.weight(.semibold))
+              .foregroundStyle(Palette.accent)
+            Text(title)
+              .font(.headline)
+              .lineLimit(2)
+              .minimumScaleFactor(0.8)
+            Text(s.unit.format(kg))
+              .font(.subheadline)
+              .foregroundStyle(Palette.cream.opacity(0.8))
+            if let date = s.nextMilestoneProjected {
+              Text(date, format: .dateTime.month(.abbreviated).day())
+                .font(.title3.weight(.bold))
+            }
+          } else {
+            Text("Goal reached")
+              .font(.headline)
+          }
+          Spacer(minLength: 0)
+          HStack(spacing: 3) {
+            ForEach(0..<s.milestonesTotal, id: \.self) { index in
+              Circle()
+                .fill(index < s.milestonesReached ? Palette.accent : Palette.cream.opacity(0.25))
+                .frame(width: 6, height: 6)
+            }
+          }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      } else {
+        EmptyStateView()
+      }
+    }
+    .foregroundStyle(Palette.cream)
+    .containerBackground(Palette.night, for: .widget)
+  }
+
+  private var medium: some View {
     Group {
       if let s = snapshot {
         HStack(spacing: 16) {
