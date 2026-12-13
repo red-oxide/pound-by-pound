@@ -275,7 +275,8 @@ struct WeightChart: View {
       // loses its place; when everything fits, the window is the whole timeline.
       .chartScrollableAxes(.horizontal)
       .chartXVisibleDomain(
-        length: scrolls ? visibleLength : domainEnd.timeIntervalSince(firstDate))
+        length: scrolls ? visibleLength : domainEnd.timeIntervalSince(firstDate)
+      )
       .chartScrollPosition(x: $scrollPosition)
       .frame(height: 260)
       .accessibilityLabel("\(metric.title) chart")
