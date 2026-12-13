@@ -99,8 +99,10 @@ struct WeightChart: View {
     let shownStart = scrolls ? scrollPosition : firstDate
     let shownEnd = scrolls ? scrollPosition.addingTimeInterval(visibleLength) : domainEnd
     let yDomain = yRange(
-      [daily, trend, forecast].flatMap { $0 }.filter { $0.date >= shownStart && $0.date <= shownEnd }
-        .map { display($0.value) },
+      [daily, trend, forecast].flatMap { $0 }.filter {
+        $0.date >= shownStart && $0.date <= shownEnd
+      }
+      .map { display($0.value) },
       // Make room for the goal and milestone lines only around today, not when
       // scrolled back through older history.
       includeGoalLines: shownEnd >= lastDate)
