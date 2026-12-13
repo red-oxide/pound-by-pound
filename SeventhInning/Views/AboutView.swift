@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Facts about this build, used by About and by issue reports.
 enum AppInfo {
-  static let repository = URL(string: "https://github.com/red-oxide/seventh-inning")!
+  static let repository = URL(string: "https://github.com/red-oxide/pound-by-pound")!
   static let privacyPolicy = URL(string: "https://red-oxide.org/privacy/pound-by-pound/")!
   static let license = URL(string: "https://mozilla.org/MPL/2.0/")!
   static let email = "chris@red-oxide.org"
