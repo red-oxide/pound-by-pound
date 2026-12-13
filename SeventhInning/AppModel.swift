@@ -198,6 +198,29 @@ final class AppModel {
 
   var latestKilograms: Double? { samples.last?.kilograms }
 
+  /// The goal date with one setting changed, so Settings can show what each choice
+  /// would do: "Goal: Apr 6, 2027", "Goal reached Mar 3", or why there's no date.
+  func previewGoalDate(
+    basis: ProgressBasis? = nil, smoothing: TrendSmoothing? = nil,
+    model forecast: ForecastModel? = nil, window: Int? = nil
+  ) -> String {
+    guard let goal, !samples.isEmpty else { return "" }
+    let preview = WeightAnalysis(
+      samples: samples, goal: goal, basis: basis ?? progressBasis,
+      smoothing: smoothing ?? trendSmoothing, model: forecast ?? forecastModel,
+      projectionWindowDays: window ?? projectionWindowDays)
+    guard let last = preview.milestones.last else { return "" }
+    if let reached = last.reachedOn {
+      return "Goal reached \(reached.formatted(.dateTime.month(.abbreviated).day()))"
+    }
+    if let date = last.projectedOn {
+      return "Goal: \(date.formatted(.dateTime.month(.abbreviated).day().year()))"
+    }
+    if preview.projection == nil { return "Not enough weigh-ins yet" }
+    return preview.isTrendingAway(from: goal)
+      ? "No goal date: trending away" : "No goal date at this pace"
+  }
+
   // MARK: Private
 
   /// A setting change can mark milestones reached after the fact: show them as

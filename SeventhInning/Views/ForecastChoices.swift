@@ -11,50 +11,56 @@ extension ProgressBasis {
   var title: String {
     switch self {
     case .trend: "Trend weight"
-    case .scale: "Scale reading"
+    case .scale: "Scale weight"
     }
   }
 
   var explanation: String {
     switch self {
     case .trend:
-      "A milestone counts when your trend weight crosses it, so one light morning won't mark it early. Dates come about a week after the weigh-ins get there, while the trend catches up."
+      "Goes by your trend weight, an average of recent weigh-ins. A milestone counts once you're really there, not after one light morning. Dates come about a week later."
     case .scale:
-      "A milestone counts the first time any weigh-in gets to it. Dates are when your weigh-ins should get there, so they come sooner, and a light morning can mark one early."
+      "Goes by what the scale says. A milestone counts the first morning the scale shows it, even if the next day is higher. Dates come sooner."
     }
   }
+
+  static let intro =
+    "Which weight decides your progress and when a milestone is reached. Your scale bounces a pound or two from day to day with water and food; trend weight evens that out."
 }
 
 extension ForecastModel {
   var title: String {
     switch self {
-    case .line: "Straight line"
-    case .weightedLine: "Weighted line"
-    case .slowing: "Slowing"
-    case .curve: "Curve"
+    case .line: "Steady pace"
+    case .weightedLine: "Recent pace"
+    case .slowing: "Slowing pace"
+    case .curve: "Follow the curve"
     }
   }
 
   var explanation: String {
     switch self {
     case .line:
-      "The same change every week, from your pace over the window. Simple, but tends to promise the last milestones too early."
+      "Assumes you keep losing what you've averaged lately, every week. Lost 1.5 lb a week? It counts on 1.5 lb every week until the goal."
     case .weightedLine:
-      "A straight line where recent weigh-ins count more, so it picks up a change in pace sooner. One flat week can push dates far out."
+      "Like Steady pace, but your last week or two count the most. Shows quickly whether a change is working; one slow week can push every date out."
     case .slowing:
-      "The same percentage of your weight every week, so the pace eases as you get lighter. Usually the most realistic for a long goal, with later dates for the last milestones."
+      "Assumes you lose a little less each week as you get lighter, which is what happens for most people. Gives later, more realistic dates near the goal."
     case .curve:
-      "Bends with how your pace has been changing. If your pace is easing it levels off, and milestones past that point get no date. Needs two weeks of weigh-ins."
+      "Follows whether your pace has been speeding up or slowing down, and assumes that keeps going. If you've been slowing, it may give no date for the last milestones."
     }
   }
+
+  static let intro =
+    "How the app guesses your future pace from your past weigh-ins. Each choice shows the goal date it gives you right now."
 }
 
 extension TrendSmoothing {
   var title: String {
     switch self {
-    case .light: "Light"
-    case .medium: "Medium"
-    case .heavy: "Heavy"
+    case .light: "Quick"
+    case .medium: "Balanced"
+    case .heavy: "Steady"
     case .sevenDay: "7-day average"
     }
   }
@@ -62,15 +68,18 @@ extension TrendSmoothing {
   var explanation: String {
     switch self {
     case .light:
-      "Each weigh-in moves the trend 20% of the way to it. Follows the scale closely; milestones by trend come sooner but can wobble."
+      "Moves a lot with each weigh-in: close to the scale, but jumpier."
     case .medium:
-      "Each weigh-in moves the trend 10% of the way to it. A good balance for daily weigh-ins."
+      "Follows real change within a week or two, without jumping at every weigh-in. Best for most people who weigh in daily."
     case .heavy:
-      "Each weigh-in moves the trend 5% of the way to it. Very steady, but slow to show change, so milestones by trend come later."
+      "Barely moves from day to day; takes a few weeks to show a change."
     case .sevenDay:
-      "The plain average of your last 7 days of weigh-ins: easy to check by hand, about 3 days behind the scale."
+      "The plain average of your last 7 days of weigh-ins. Easy to check yourself."
     }
   }
+
+  static let intro =
+    "How quickly trend weight follows the scale. Quicker shows changes sooner but wobbles more; steadier is calmer but slower to show real change."
 }
 
 /// The forecast windows offered in Settings.
@@ -80,20 +89,27 @@ struct ForecastWindow: Identifiable {
   let explanation: String
   var id: Int { days }
 
+  static let intro =
+    "How many past weigh-ins the forecast learns your pace from. Fewer react faster to a change; more are steadier."
+
   static let all = [
     ForecastWindow(
-      days: 14, title: "2 weeks",
-      explanation: "Reacts fastest to a change, but one odd week moves every date."),
-    ForecastWindow(days: 28, title: "4 weeks", explanation: "Quick to follow a change in habits."),
+      days: 14, title: "Last 2 weeks",
+      explanation: "Only the last 2 weeks: reacts fastest, but one odd week moves every date."),
     ForecastWindow(
-      days: 56, title: "8 weeks", explanation: "Steady: one bad week barely moves the dates."),
+      days: 28, title: "Last 4 weeks", explanation: "Quick to catch a change in your habits."),
     ForecastWindow(
-      days: 90, title: "12 weeks", explanation: "Very steady; slow to reflect a new pace."),
-    ForecastWindow(days: 182, title: "6 months", explanation: "Your long-run pace."),
-    ForecastWindow(days: 365, title: "1 year", explanation: "Your pace over the past year."),
+      days: 56, title: "Last 8 weeks",
+      explanation: "A good balance: one bad week barely moves the dates."),
+    ForecastWindow(
+      days: 90, title: "Last 12 weeks", explanation: "Very steady; slow to notice a new pace."),
+    ForecastWindow(
+      days: 182, title: "Last 6 months", explanation: "Your long-run pace."),
+    ForecastWindow(
+      days: 365, title: "Last year", explanation: "Your pace over the past year."),
     ForecastWindow(
       days: WeightAnalysis.sinceStartWindow, title: "Since start",
-      explanation: "Everything since your goal's start date: your average pace for this goal."),
+      explanation: "Everything since you set this goal: your average pace so far."),
   ]
 }
 
@@ -101,10 +117,15 @@ struct ForecastWindow: Identifiable {
 struct ChoiceRow: View {
   let title: String
   let explanation: String
+  /// What this choice would do with your data, e.g. "Goal: Apr 6, 2027".
+  var detail: String? = nil
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
       Text(title)
+      if let detail, !detail.isEmpty {
+        Text(detail).font(.subheadline.weight(.semibold)).foregroundStyle(.tint)
+      }
       Text(explanation).font(.caption).foregroundStyle(.secondary)
     }
   }
@@ -117,31 +138,28 @@ struct ChoicePicker<Value: Hashable>: View {
     let value: Value
     let title: String
     let explanation: String
+    /// Worked out only when the list opens, e.g. the goal date this choice gives.
+    var detail: (() -> String)? = nil
   }
 
   let title: String
+  /// What this setting is for, in a sentence or two, above the choices.
+  var intro: String? = nil
   @Binding var selection: Value
   let options: [Option]
 
   var body: some View {
     NavigationLink {
       List {
-        ForEach(options.indices, id: \.self) { index in
-          let option = options[index]
-          Button {
-            selection = option.value
-          } label: {
-            HStack {
-              ChoiceRow(title: option.title, explanation: option.explanation)
-              Spacer()
-              if option.value == selection {
-                Image(systemName: "checkmark").foregroundStyle(.tint)
-                  .accessibilityLabel("Chosen")
-              }
-            }
-            .contentShape(Rectangle())
+        Section {
+          ForEach(options.indices, id: \.self) { index in
+            row(options[index])
           }
-          .buttonStyle(.plain)
+        } header: {
+          if let intro {
+            Text(intro).textCase(nil).font(.subheadline).foregroundStyle(.secondary)
+              .padding(.bottom, 6)
+          }
         }
       }
       .navigationTitle(title)
@@ -149,6 +167,24 @@ struct ChoicePicker<Value: Hashable>: View {
     } label: {
       LabeledContent(title, value: options.first { $0.value == selection }?.title ?? "")
     }
+  }
+
+  private func row(_ option: Option) -> some View {
+    Button {
+      selection = option.value
+    } label: {
+      HStack {
+        ChoiceRow(
+          title: option.title, explanation: option.explanation, detail: option.detail?())
+        Spacer()
+        if option.value == selection {
+          Image(systemName: "checkmark").foregroundStyle(.tint)
+            .accessibilityLabel("Chosen")
+        }
+      }
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
   }
 }
 
@@ -165,7 +201,7 @@ struct MilestoneDatesHelp: View {
             option(basis.title, basis.explanation, chosen: basis == model.progressBasis)
           }
         } header: {
-          Text("When a milestone counts")
+          Text("Track progress by")
         }
 
         Section {
@@ -173,7 +209,7 @@ struct MilestoneDatesHelp: View {
             option(shape.title, shape.explanation, chosen: shape == model.forecastModel)
           }
         } header: {
-          Text("Forecast shape")
+          Text("Future pace")
         } footer: {
           Text(
             "The forecast is fitted to your weigh-ins, and each milestone's date is when it reaches that weight."
@@ -186,9 +222,9 @@ struct MilestoneDatesHelp: View {
               window.title, window.explanation, chosen: window.days == model.projectionWindowDays)
           }
         } header: {
-          Text("Window")
+          Text("Learn pace from")
         } footer: {
-          Text("How far back the forecast looks.")
+          Text(ForecastWindow.intro)
         }
 
         Section {
@@ -197,7 +233,7 @@ struct MilestoneDatesHelp: View {
               smoothing.title, smoothing.explanation, chosen: smoothing == model.trendSmoothing)
           }
         } header: {
-          Text("Trend smoothing")
+          Text("Follows the scale")
         } footer: {
           Text("Only changes dates when milestones count by trend weight.")
         }
@@ -211,7 +247,9 @@ struct MilestoneDatesHelp: View {
         Section("When there's no date") {
           Text("Not enough weigh-ins: the forecast needs at least 3 over a week.")
           Text("Trending away: your recent weigh-ins are moving away from your goal.")
-          Text("Curve levels off: with Curve, your easing pace bottoms out before this weight.")
+          Text(
+            "Curve levels off: with Follow the curve, your slowing pace levels off before this weight."
+          )
           Text("Over 3 years: at this pace it's more than 3 years away.")
         }
       }
