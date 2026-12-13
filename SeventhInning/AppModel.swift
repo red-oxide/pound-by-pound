@@ -25,6 +25,12 @@ final class AppModel {
   @ObservationIgnored private let health = HealthKitService()
   /// A refresh found Health locked; run it again once the phone is unlocked.
   @ObservationIgnored private var refreshAfterUnlock = false
+  /// Each chart metric's daily readings and trend, built on first use and dropped
+  /// whenever the data or settings change.
+  @ObservationIgnored private var seriesCache: [BodyMetric: MetricSeries] = [:]
+
+  /// Metrics the scale has actually recorded, so a weight-only scale shows no empty tabs.
+  private(set) var availableMetrics: [BodyMetric] = [.weight]
   @ObservationIgnored private let defaults = UserDefaults.standard
 
   private(set) var samples: [WeightSample] = []
@@ -206,7 +212,22 @@ final class AppModel {
     analysis = WeightAnalysis(
       samples: samples, goal: goal, basis: progressBasis, smoothing: trendSmoothing,
       model: forecastModel, projectionWindowDays: projectionWindowDays)
+    seriesCache = [:]
+    availableMetrics = BodyMetric.allCases.filter { metric in
+      metric == .weight || samples.contains { metric.value(of: $0) != nil }
+    }
     updateWidgets()
+  }
+
+  /// A metric's daily readings and trend for the chart. Weight comes from the analysis;
+  /// the others are worked out once and kept until the data or settings change.
+  func series(for metric: BodyMetric) -> MetricSeries {
+    if metric == .weight { return MetricSeries(daily: analysis.daily, trend: analysis.trend) }
+    if let cached = seriesCache[metric] { return cached }
+    let daily = DailyValues.earliestPerDay(samples, metric: metric)
+    let series = MetricSeries(daily: daily, trend: Trend.smoothed(daily, smoothing: trendSmoothing))
+    seriesCache[metric] = series
+    return series
   }
 
   /// Hands the widgets a fresh snapshot. Skipped until the first Health fetch, so an
@@ -262,4 +283,10 @@ extension AppModel {
     projectionWindowDays == WeightAnalysis.sinceStartWindow
       ? "since your start" : "from the \(forecastWindowDescription)"
   }
+}
+
+/// One metric's daily readings and their trend line.
+struct MetricSeries {
+  let daily: [DataPoint]
+  let trend: [DataPoint]
 }

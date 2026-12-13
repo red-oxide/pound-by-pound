@@ -68,6 +68,31 @@ public enum Trend {
   }
 }
 
+public enum Downsample {
+  /// At most `maxCount` points, each the average of a run of neighbouring ones, for
+  /// drawing years of weigh-ins on a phone-sized chart. The last point is kept as it
+  /// is, so a trend line still ends at today's value.
+  public static func averaged(_ points: [DataPoint], maxCount: Int) -> [DataPoint] {
+    guard maxCount > 1, points.count > maxCount, let last = points.last else { return points }
+    let size = Int((Double(points.count - 1) / Double(maxCount - 1)).rounded(.up))
+    var result: [DataPoint] = []
+    result.reserveCapacity(maxCount)
+    var start = 0
+    while start < points.count - 1 {
+      let chunk = points[start..<min(start + size, points.count - 1)]
+      let seconds = chunk.map { $0.date.timeIntervalSinceReferenceDate }.reduce(0, +)
+      let value = chunk.map(\.value).reduce(0, +)
+      let count = Double(chunk.count)
+      result.append(
+        DataPoint(date: Date(timeIntervalSinceReferenceDate: seconds / count), value: value / count)
+      )
+      start += size
+    }
+    result.append(last)
+    return result
+  }
+}
+
 /// A fit of recent weigh-ins, used to forecast when a weight will be reached.
 public struct Projection: Equatable, Sendable {
   public enum Shape: Equatable, Sendable {
