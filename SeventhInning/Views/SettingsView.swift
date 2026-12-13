@@ -7,6 +7,7 @@ import SwiftUI
 struct SettingsView: View {
   @Environment(AppModel.self) private var model
   @State private var confirmingReset = false
+  @State private var showingExport = false
 
   var body: some View {
     @Bindable var model = model
@@ -121,6 +122,16 @@ struct SettingsView: View {
           )
         }
 
+        Section {
+          Button {
+            showingExport = true
+          } label: {
+            Label("Export or email your data", systemImage: "square.and.arrow.up")
+          }
+        } footer: {
+          Text("A PDF report with charts, or a spreadsheet, for any dates.")
+        }
+
         ReportSection()
 
         Section {
@@ -136,6 +147,7 @@ struct SettingsView: View {
         }
       }
       .navigationTitle("Settings")
+      .sheet(isPresented: $showingExport) { ExportView() }
       .confirmationDialog(
         "Clear your goal and milestones?", isPresented: $confirmingReset, titleVisibility: .visible
       ) {

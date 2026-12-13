@@ -45,3 +45,7 @@ starting at 0 (26.0.0, then 26.0.1 for a fix, 26.1.0, and 27.0.0 in January).
   widgets, whatever the milestones count by.
 - The forecast shows when you're expected to move into each BMI category on
   the way to your goal.
+- Export from History or Settings: a PDF report (summary and forecast,
+  milestones, charts with trend and goal lines, a table of weigh-ins) and/or a
+  CSV spreadsheet, for any date range and with the columns you pick. Email it
+  to yourself or share and save it anywhere.

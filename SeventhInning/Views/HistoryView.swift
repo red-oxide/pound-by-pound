@@ -33,6 +33,7 @@ struct HistoryView: View {
   @State private var customFrom = Calendar.current.date(byAdding: .month, value: -1, to: .now)!
   @State private var customTo = Date.now
   @State private var showingCustomRange = false
+  @State private var showingExport = false
 
   /// Start (inclusive) and end (exclusive) of the chosen range; nil for open-ended.
   private var bounds: (from: Date?, to: Date?) {
@@ -159,8 +160,12 @@ struct HistoryView: View {
         ToolbarItem(placement: .primaryAction) {
           Button("Add weight", systemImage: "plus") { showingAdd = true }
         }
+        ToolbarItem(placement: .secondaryAction) {
+          Button("Export", systemImage: "square.and.arrow.up") { showingExport = true }
+        }
       }
       .sheet(isPresented: $showingAdd) { AddEntryView() }
+      .sheet(isPresented: $showingExport) { ExportView() }
       .sheet(isPresented: $showingCustomRange) {
         NavigationStack {
           Form {
