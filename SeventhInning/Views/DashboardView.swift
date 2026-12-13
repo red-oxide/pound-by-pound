@@ -271,6 +271,7 @@ private struct ProjectionCard: View {
 /// between fat and lean mass. Hidden when the scale only reports weight.
 private struct CompositionCard: View {
   @Environment(AppModel.self) private var model
+  @State private var showingBMICategories = false
   let goal: Goal
 
   var body: some View {
@@ -293,6 +294,28 @@ private struct CompositionCard: View {
             stat("BMI", latestBMI.formatted(.number.precision(.fractionLength(1))))
           }
         }
+        if let latestBMI, let scale = BMIScale(samples: model.samples) {
+          Divider()
+          let category = BMICategory(bmi: latestBMI)
+          HStack {
+            Text(category.title).font(.subheadline.weight(.semibold))
+            Spacer()
+            Button("BMI categories", systemImage: "info.circle") { showingBMICategories = true }
+              .labelStyle(.titleOnly)
+              .font(.subheadline)
+          }
+          BMIBar(bmi: latestBMI)
+          if let current = model.analysis.currentKilograms {
+            let change = scale.changeToHealthy(from: current)
+            Text(
+              change == 0
+                ? "In the healthy range for your height."
+                : "\(unit.format(abs(change))) to \(change < 0 ? "lose" : "gain") to reach a healthy weight for your height (BMI \(BMICategory.healthy.rangeDescription))."
+            )
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+          }
+        }
         if let change {
           Divider()
           LabeledContent("Since \(change.from.formatted(.dateTime.month(.abbreviated).day()))") {
@@ -305,6 +328,7 @@ private struct CompositionCard: View {
           .font(.subheadline)
         }
       }
+      .sheet(isPresented: $showingBMICategories) { BMICategoriesView() }
     }
   }
 
@@ -316,3 +340,128 @@ private struct CompositionCard: View {
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
+
+/// BMI 15 to 45 as coloured category bands, with a marker where you are.
+struct BMIBar: View {
+  let bmi: Double
+  private let range = 15.0...45.0
+
+  var body: some View {
+    GeometryReader { geometry in
+      let width = geometry.size.width
+      ZStack(alignment: .leading) {
+        HStack(spacing: 1) {
+          ForEach(BMICategory.allCases) { category in
+            let low = max(category.lowerBound, range.lowerBound)
+            let high = min(category.upperBound ?? range.upperBound, range.upperBound)
+            Rectangle()
+              .fill(category.color)
+              .frame(width: max((high - low) / (range.upperBound - range.lowerBound) * width - 1, 0))
+          }
+        }
+        .frame(height: 8)
+        .clipShape(Capsule())
+
+        Circle()
+          .fill(.primary)
+          .overlay(Circle().stroke(.background, lineWidth: 2))
+          .frame(width: 14, height: 14)
+          .offset(x: position(in: width) - 7)
+      }
+      .frame(height: 14)
+    }
+    .frame(height: 14)
+    .accessibilityElement()
+    .accessibilityLabel(
+      "BMI \(bmi.formatted(.number.precision(.fractionLength(1)))), \(BMICategory(bmi: bmi).title)")
+  }
+
+  private func position(in width: Double) -> Double {
+    let clamped = min(max(bmi, range.lowerBound), range.upperBound)
+    return (clamped - range.lowerBound) / (range.upperBound - range.lowerBound) * width
+  }
+}
+
+extension BMICategory {
+  var color: Color {
+    switch self {
+    case .underweight: .blue
+    case .healthy: .green
+    case .overweight: .yellow
+    case .obesity1: .orange
+    case .obesity2: Color(red: 0.93, green: 0.35, blue: 0.2)
+    case .obesity3: .red
+    }
+  }
+}
+
+/// Every BMI category with the weights it covers at your height, yours marked.
+struct BMICategoriesView: View {
+  @Environment(AppModel.self) private var model
+  @Environment(\.dismiss) private var dismiss
+
+  var body: some View {
+    let unit = model.unit
+    let scale = BMIScale(samples: model.samples)
+    let bmi = model.samples.last { $0.bmi != nil }?.bmi
+    NavigationStack {
+      List {
+        if let bmi {
+          Section {
+            LabeledContent("Your BMI", value: bmi.formatted(.number.precision(.fractionLength(1))))
+            BMIBar(bmi: bmi).padding(.vertical, 4)
+          }
+        }
+        Section {
+          ForEach(BMICategory.allCases) { category in
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+              Circle().fill(category.color).frame(width: 10, height: 10)
+              VStack(alignment: .leading, spacing: 2) {
+                Text(category.title).fontWeight(bmi.map { BMICategory(bmi: $0) == category } == true ? .bold : .regular)
+                Text("BMI \(category.rangeDescription)")
+                  .font(.caption)
+                  .foregroundStyle(.secondary)
+              }
+              Spacer()
+              if let scale {
+                Text(weights(category, scale: scale, unit: unit))
+                  .font(.subheadline)
+                  .foregroundStyle(.secondary)
+              }
+              if bmi.map({ BMICategory(bmi: $0) == category }) == true {
+                Image(systemName: "checkmark").foregroundStyle(.tint)
+                  .accessibilityLabel("You are here")
+              }
+            }
+          }
+        } header: {
+          Text("Categories")
+        } footer: {
+          Text(
+            "Weights are for your height, worked out from the BMI your scale reports. These are the adult categories used by the WHO and CDC. BMI is a rough guide: it can't tell muscle from fat, so muscular people can read high, and it isn't meant for children or pregnancy."
+          )
+        }
+      }
+      .navigationTitle("BMI")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Done") { dismiss() }
+        }
+      }
+    }
+  }
+
+  /// "Under 142 lb", "142–191 lb", "Over 268 lb".
+  private func weights(_ category: BMICategory, scale: BMIScale, unit: WeightUnit) -> String {
+    let range = scale.kilograms(for: category)
+    let format = { (kg: Double) in unit.fromKilograms(kg).formatted(.number.precision(.fractionLength(0))) }
+    switch (range.low, range.high) {
+    case (nil, let high?): return "Under \(format(high)) \(unit.symbol)"
+    case (let low?, nil): return "\(format(low)) \(unit.symbol) and over"
+    case (let low?, let high?): return "\(format(low))–\(format(high)) \(unit.symbol)"
+    case (nil, nil): return ""
+    }
+  }
+}
+

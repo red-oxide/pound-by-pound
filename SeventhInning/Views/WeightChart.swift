@@ -188,6 +188,18 @@ struct WeightChart: View {
             }
         }
 
+        // On BMI, a line where each category starts, among those on screen.
+        if metric == .bmi {
+          ForEach(BMICategory.allCases.filter { yDomain.contains($0.lowerBound) }) { category in
+            RuleMark(y: .value("BMI", category.lowerBound))
+              .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+              .foregroundStyle(category.color.opacity(0.8))
+              .annotation(position: .top, alignment: .trailing) {
+                Text(category.title).font(.caption2).foregroundStyle(.secondary)
+              }
+          }
+        }
+
         if let selection {
           RuleMark(x: .value("Selected", selection.date))
             .foregroundStyle(Color.gray.opacity(0.6))
@@ -196,7 +208,10 @@ struct WeightChart: View {
               position: .top, spacing: 4,
               overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
             ) {
-              SelectionCard(selection: selection, showsComposition: metric == .weight) {
+              SelectionCard(
+                selection: selection, showsComposition: metric == .weight,
+                bmiCategory: metric == .bmi ? selection.reading.map { BMICategory(bmi: $0).title } : nil
+              ) {
                 valueText($0)
               }
             }
@@ -373,6 +388,7 @@ private struct SelectionCard: View {
   @Environment(AppModel.self) private var model
   let selection: ChartSelection
   let showsComposition: Bool
+  var bmiCategory: String? = nil
   let format: (Double) -> String
 
   var body: some View {
@@ -383,6 +399,7 @@ private struct SelectionCard: View {
       if let reading = selection.reading { row("Scale", format(reading)) }
       if let trend = selection.trend { row("Trend", format(trend)) }
       if let forecast = selection.forecast { row("Forecast", format(forecast)) }
+      if let bmiCategory { row("Category", bmiCategory) }
       if showsComposition, let sample = selection.sample {
         if let fat = sample.bodyFatPercent {
           row("Body fat", "\(fat.formatted(.number.precision(.fractionLength(1))))%")

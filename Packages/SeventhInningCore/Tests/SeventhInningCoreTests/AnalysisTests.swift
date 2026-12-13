@@ -409,4 +409,29 @@ final class AnalysisTests: XCTestCase {
       }
     }
   }
+
+  func testBMICategories() {
+    XCTAssertEqual(BMICategory(bmi: 17), .underweight)
+    XCTAssertEqual(BMICategory(bmi: 18.5), .healthy)
+    XCTAssertEqual(BMICategory(bmi: 24.9), .healthy)
+    XCTAssertEqual(BMICategory(bmi: 25), .overweight)
+    XCTAssertEqual(BMICategory(bmi: 34.9), .obesity1)
+    XCTAssertEqual(BMICategory(bmi: 41), .obesity3)
+    XCTAssertEqual(BMICategory.healthy.rangeDescription, "18.5 to 24.9")
+    XCTAssertEqual(BMICategory.underweight.rangeDescription, "Below 18.5")
+    XCTAssertEqual(BMICategory.obesity3.rangeDescription, "40 and over")
+  }
+
+  func testBMIScaleFromAWeighIn() throws {
+    // 1.8 m tall: 97.2 kg is a BMI of 30.
+    let scale = try XCTUnwrap(BMIScale(kilograms: 97.2, bmi: 30))
+    XCTAssertEqual(scale.heightSquared, 3.24, accuracy: 1e-9)
+    XCTAssertEqual(scale.kilograms(atBMI: 25), 81, accuracy: 1e-9)
+    let healthy = scale.kilograms(for: .healthy)
+    XCTAssertEqual(try XCTUnwrap(healthy.low), 59.94, accuracy: 1e-9)
+    XCTAssertEqual(try XCTUnwrap(healthy.high), 81, accuracy: 1e-9)
+    XCTAssertEqual(scale.changeToHealthy(from: 97.2), -16.2, accuracy: 1e-9)
+    XCTAssertEqual(scale.changeToHealthy(from: 70), 0)
+    XCTAssertEqual(scale.changeToHealthy(from: 55), 4.94, accuracy: 1e-9)
+  }
 }
