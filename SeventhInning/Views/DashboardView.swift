@@ -100,7 +100,10 @@ private struct StaleDataNote: View {
 
 private struct CurrentCard: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var showingTrendInfo = false
+  /// The big number grows with the text size setting.
+  @ScaledMetric(relativeTo: .largeTitle) private var bigSize = 48.0
   let goal: Goal
   /// Where you are by the chosen basis (Settings → Track progress by): the
   /// latest weigh-in or the trend weight.
@@ -114,8 +117,14 @@ private struct CurrentCard: View {
     let latest = model.samples.last
     let trend = model.analysis.trendKilograms
 
+    // Side by side normally; stacked at the largest text sizes.
+    let layout =
+      typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+      : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+
     Card {
-      HStack(alignment: .firstTextBaseline) {
+      layout {
         VStack(alignment: .leading, spacing: 2) {
           HStack(spacing: 4) {
             if byScale {
@@ -131,16 +140,19 @@ private struct CurrentCard: View {
           .foregroundStyle(.secondary)
           HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(unit.number(current))
-              .font(.system(size: 48, weight: .bold, design: .rounded))
+              .font(.system(size: bigSize, weight: .bold, design: .rounded))
             Text(unit.symbol).font(.title3).foregroundStyle(.secondary)
           }
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel(unit.format(current))
         }
-        Spacer()
-        VStack(alignment: .trailing, spacing: 2) {
+        if !typeSize.isAccessibilitySize { Spacer() }
+        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
           Text("Since start").font(.subheadline).foregroundStyle(.secondary)
           Text(unit.formatDelta(current - goal.startKilograms))
             .font(.title3.weight(.semibold))
         }
+        .accessibilityElement(children: .combine)
       }
 
       HStack(spacing: 6) {
@@ -242,25 +254,44 @@ private struct NextMilestoneCard: View {
 
   var body: some View {
     Card("Next milestone") {
-      HStack {
-        Image(systemName: milestone.kind == .goal ? "flag.checkered" : "flag")
-          .font(.title2)
-          .foregroundStyle(.orange)
-        VStack(alignment: .leading) {
-          Text(milestone.title(mode: goal.milestoneMode, isLoss: goal.isLoss, unit: model.unit))
-            .font(.headline)
-          Text(model.unit.format(milestone.targetKilograms)).foregroundStyle(.secondary)
+      // One row normally; stacked when large text doesn't fit across.
+      ViewThatFits(in: .horizontal) {
+        HStack {
+          name
+          Spacer()
+          when(alignment: .trailing)
         }
-        Spacer()
-        VStack(alignment: .trailing) {
-          if let date = milestone.projectedOn {
-            Text(date, format: .dateTime.month(.abbreviated).day())
-              .font(.headline)
-            Text(date.relativeFromNow).font(.caption).foregroundStyle(.secondary)
-          } else {
-            Text("No forecast yet").font(.subheadline).foregroundStyle(.secondary)
-          }
+        VStack(alignment: .leading, spacing: 8) {
+          name
+          when(alignment: .leading)
         }
+      }
+      .accessibilityElement(children: .combine)
+    }
+  }
+
+  private var name: some View {
+    HStack {
+      Image(systemName: milestone.kind == .goal ? "flag.checkered" : "flag")
+        .font(.title2)
+        .foregroundStyle(.orange)
+        .accessibilityHidden(true)
+      VStack(alignment: .leading) {
+        Text(milestone.title(mode: goal.milestoneMode, isLoss: goal.isLoss, unit: model.unit))
+          .font(.headline)
+        Text(model.unit.format(milestone.targetKilograms)).foregroundStyle(.secondary)
+      }
+    }
+  }
+
+  private func when(alignment: HorizontalAlignment) -> some View {
+    VStack(alignment: alignment) {
+      if let date = milestone.projectedOn {
+        Text(date, format: .dateTime.month(.abbreviated).day())
+          .font(.headline)
+        Text(date.relativeFromNow).font(.caption).foregroundStyle(.secondary)
+      } else {
+        Text("No forecast yet").font(.subheadline).foregroundStyle(.secondary)
       }
     }
   }
@@ -332,6 +363,7 @@ private struct ProjectionCard: View {
 /// between fat and lean mass. Hidden when the scale only reports weight.
 private struct CompositionCard: View {
   @Environment(AppModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var showingBMICategories = false
   let goal: Goal
 
@@ -344,7 +376,11 @@ private struct CompositionCard: View {
 
     if latestFat != nil || latestLean != nil || latestBMI != nil {
       Card("Body composition") {
-        HStack {
+        // Three across normally; a list at the largest text sizes.
+        let statsLayout =
+          typeSize.isAccessibilitySize
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout())
+        statsLayout {
           if let latestFat {
             stat("Body fat", "\(latestFat.formatted(.number.precision(.fractionLength(1))))%")
           }
