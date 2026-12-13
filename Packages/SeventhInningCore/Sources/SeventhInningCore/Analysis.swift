@@ -392,7 +392,8 @@ public struct Milestone: Identifiable, Hashable, Sendable {
     case .goal:
       return "Goal"
     case .amount(let kilograms):
-      let amount = unit.fromKilograms(kilograms).formatted(.number.precision(.fractionLength(0...1)))
+      let amount = unit.fromKilograms(kilograms).formatted(
+        .number.precision(.fractionLength(0...1)))
       return "\(amount) \(unit.symbol) \(isLoss ? "lost" : "gained")"
     case .percent(let p):
       let pct = p.formatted(.number.precision(.fractionLength(0...1)))

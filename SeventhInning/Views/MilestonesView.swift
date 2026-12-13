@@ -61,7 +61,8 @@ private struct MilestoneRow: View {
       .foregroundStyle(milestone.isReached ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
 
       VStack(alignment: .leading, spacing: 2) {
-        Text(milestone.title(mode: goal.milestoneMode, isLoss: goal.isLoss, unit: unit)).font(.headline)
+        Text(milestone.title(mode: goal.milestoneMode, isLoss: goal.isLoss, unit: unit)).font(
+          .headline)
         Text(unit.format(milestone.targetKilograms)).foregroundStyle(.secondary)
       }
 
