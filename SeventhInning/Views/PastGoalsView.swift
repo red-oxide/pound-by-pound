@@ -39,8 +39,10 @@ private struct PastGoalRow: View {
         .font(.title3)
         .accessibilityLabel(record.reached ? "Reached" : "Ended")
       VStack(alignment: .leading, spacing: 2) {
-        Text("\(unit.format(record.goal.startKilograms)) → \(unit.format(record.goal.targetKilograms))")
-          .font(.headline)
+        Text(
+          "\(unit.format(record.goal.startKilograms)) → \(unit.format(record.goal.targetKilograms))"
+        )
+        .font(.headline)
         Text(
           "\(record.goal.startDate.formatted(.dateTime.month(.abbreviated).day().year())) – \(record.endedOn.formatted(.dateTime.month(.abbreviated).day().year()))"
         )
