@@ -111,6 +111,16 @@ struct SettingsView: View {
           )
         }
 
+        ReportSection()
+
+        Section {
+          NavigationLink {
+            AboutView()
+          } label: {
+            Label("About \(AppInfo.name)", systemImage: "info.circle")
+          }
+        }
+
         Section {
           Button("Clear goal", role: .destructive) { confirmingReset = true }
         }
