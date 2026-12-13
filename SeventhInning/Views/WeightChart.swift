@@ -100,9 +100,15 @@ struct WeightChart: View {
     let daily = Downsample.averaged(series.daily, maxCount: budget)
     let trend = Downsample.averaged(series.trend, maxCount: budget)
 
-    // Fit the y axis to what's on screen, not the whole history.
-    let shownStart = scrolls ? scrollPosition : firstDate
-    let shownEnd = scrolls ? scrollPosition.addingTimeInterval(visibleLength) : domainEnd
+    // Fit the y axis to what's on screen, not the whole history. To keep it from
+    // twitching while scrolling, it looks half a screen past each edge, so weigh-ins
+    // are counted before they scroll in, and its ends snap to round numbers, so it
+    // only moves when the data really calls for it.
+    let margin = scrolls ? visibleLength / 2 : 0
+    let shownStart = (scrolls ? scrollPosition : firstDate).addingTimeInterval(-margin)
+    let shownEnd =
+      (scrolls ? scrollPosition.addingTimeInterval(visibleLength) : domainEnd)
+      .addingTimeInterval(margin)
     let yDomain = yRange(
       [daily, trend, forecast].flatMap { $0 }.filter {
         $0.date >= shownStart && $0.date <= shownEnd
@@ -125,11 +131,13 @@ struct WeightChart: View {
       }
       .pickerStyle(.segmented)
 
-      if !isDefaultView {
-        Button("Back to default", systemImage: "arrow.uturn.backward", action: resetView)
-          .font(.footnote)
-          .frame(maxWidth: .infinity, alignment: .trailing)
-      }
+      // Always takes its space, so the chart doesn't shift when it appears.
+      Button("Back to default", systemImage: "arrow.uturn.backward", action: resetView)
+        .font(.footnote)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .opacity(isDefaultView ? 0 : 1)
+        .disabled(isDefaultView)
+        .accessibilityHidden(isDefaultView)
 
       Chart {
         ForEach(daily, id: \.date) { point in
@@ -206,6 +214,7 @@ struct WeightChart: View {
       .sensoryFeedback(.selection, trigger: selection?.date)
       .chartXScale(domain: firstDate...domainEnd)
       .chartYScale(domain: yDomain)
+      .animation(.easeInOut(duration: 0.25), value: yDomain)
       .chartYAxisLabel(axisLabel)
       .modifier(
         HorizontalScroll(enabled: scrolls, visibleLength: visibleLength, position: $scrollPosition)
@@ -320,7 +329,12 @@ struct WeightChart: View {
     }
     guard let low = values.min(), let high = values.max() else { return 0...1 }
     let padding = max((high - low) * 0.08, 0.5)
-    return (low - padding)...(high + padding)
+    // Round outward to a step that suits the span: 1, 2, 5 or 10 units.
+    let span = high - low + 2 * padding
+    let step: Double = span <= 8 ? 1 : span <= 20 ? 2 : span <= 50 ? 5 : 10
+    let bottom = ((low - padding) / step).rounded(.down) * step
+    let top = ((high + padding) / step).rounded(.up) * step
+    return bottom...top
   }
 }
 
