@@ -62,6 +62,8 @@ targets:
         com.apple.developer.healthkit.background-delivery: true
         com.apple.security.application-groups:
           - group.org.red-oxide.7th-inning
+        # Your goal and settings, synced through iCloud key-value storage.
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
 
   SeventhInningWidgets:
     type: app-extension

@@ -17,11 +17,15 @@ path = [
   "SeventhInning/Assets.xcassets/AppIcon.appiconset/Contents.json",
 ]
 
-# The app icon, rendered from assets/app-icon.svg.
+# The app icon and its dark and tinted variants, rendered from assets/app-icon*.svg.
 [[annotations]]
-SPDX-FileCopyrightText  = "2026 Chris Palmer <chris@red-oxide.org>"
+SPDX-FileCopyrightText = "2026 Chris Palmer <chris@red-oxide.org>"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
-path                    = "SeventhInning/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"
+path = [
+  "SeventhInning/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png",
+  "SeventhInning/Assets.xcassets/AppIcon.appiconset/AppIcon-Dark-1024.png",
+  "SeventhInning/Assets.xcassets/AppIcon.appiconset/AppIcon-Tinted-1024.png",
+]
 
 # tack's vendored resolver (`tack init` writes it; its header carries only the
 # license).
