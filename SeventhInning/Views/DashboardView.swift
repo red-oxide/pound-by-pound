@@ -141,16 +141,19 @@ private struct BulkCard: View {
           Text(unit.formatDelta(change.weightKilograms))
         }
         LabeledContent("Lean · fat") {
-          Text("\(unit.formatDelta(change.leanKilograms)) · \(unit.formatDelta(change.fatKilograms))")
+          Text(
+            "\(unit.formatDelta(change.leanKilograms)) · \(unit.formatDelta(change.fatKilograms))")
         }
         ProgressView(value: leanShare) {
           Text("\(Int((leanShare * 100).rounded()))% of the gain is lean mass")
             .font(.footnote)
         }
         .tint(.green)
-        Text("From your scale's body composition estimate, so watch the trend more than any one reading.")
-          .font(.caption)
-          .foregroundStyle(.secondary)
+        Text(
+          "From your scale's body composition estimate, so watch the trend more than any one reading."
+        )
+        .font(.caption)
+        .foregroundStyle(.secondary)
       }
     }
   }
