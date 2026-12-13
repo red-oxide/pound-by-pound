@@ -20,6 +20,7 @@ final class AppModel {
     static let model = "forecastModel"
     static let healthRequested = "healthAuthorizationRequested"
     static let notified = "notifiedMilestones"
+    static let sampleMode = "sampleMode"
   }
 
   @ObservationIgnored private let health = HealthKitService()
@@ -38,6 +39,10 @@ final class AppModel {
   private(set) var goal: Goal?
   private(set) var isLoading = false
   private(set) var healthConnected: Bool
+  /// Showing made-up weigh-ins and a made-up goal, so the app can be tried without
+  /// a scale. Nothing is read from or written to Apple Health, and the real goal is
+  /// left alone.
+  private(set) var isSampleMode: Bool
   var lastError: String?
 
   var unit: WeightUnit {
@@ -98,9 +103,43 @@ final class AppModel {
     forecastModel =
       defaults.string(forKey: Keys.model).flatMap(ForecastModel.init(rawValue:)) ?? .slowing
     healthConnected = defaults.bool(forKey: Keys.healthRequested)
-    if let data = defaults.data(forKey: Keys.goal) {
-      goal = try? JSONDecoder().decode(Goal.self, from: data)
+    isSampleMode = defaults.bool(forKey: Keys.sampleMode)
+    if isSampleMode {
+      loadSampleData()
+    } else {
+      goal = Self.savedGoal(in: defaults)
     }
+  }
+
+  private static func savedGoal(in defaults: UserDefaults) -> Goal? {
+    defaults.data(forKey: Keys.goal).flatMap { try? JSONDecoder().decode(Goal.self, from: $0) }
+  }
+
+  // MARK: Sample data
+
+  /// Try the app with five months of made-up weigh-ins and a goal.
+  func startSampleMode() {
+    isSampleMode = true
+    defaults.set(true, forKey: Keys.sampleMode)
+    loadSampleData()
+  }
+
+  /// Back to the real goal and Apple Health.
+  func endSampleMode() async {
+    isSampleMode = false
+    defaults.set(false, forKey: Keys.sampleMode)
+    samples = []
+    goal = Self.savedGoal(in: defaults)
+    recompute()
+    await refresh()
+  }
+
+  /// Rebuilt on every refresh so the samples always end today.
+  private func loadSampleData() {
+    samples = SampleData.samples()
+    // Keep a goal edited while trying the samples; otherwise use the sample goal.
+    if goal == nil { goal = SampleData.goal(for: samples) }
+    recompute()
   }
 
   // MARK: Health
@@ -133,6 +172,7 @@ final class AppModel {
   }
 
   func refresh() async {
+    if isSampleMode { return loadSampleData() }
     guard healthConnected, HealthKitService.isAvailable else { return }
     isLoading = true
     defer { isLoading = false }
@@ -158,6 +198,7 @@ final class AppModel {
   }
 
   func addWeight(_ value: Double, on date: Date) async {
+    guard !isSampleMode else { return }
     do {
       try await health.saveWeight(kilograms: unit.toKilograms(value), date: date)
       await refresh()
@@ -167,7 +208,7 @@ final class AppModel {
   }
 
   func delete(_ sample: WeightSample) async {
-    guard sample.isFromThisApp else { return }
+    guard sample.isFromThisApp, !isSampleMode else { return }
     do {
       try await health.deleteWeight(id: sample.id)
       await refresh()
@@ -180,6 +221,15 @@ final class AppModel {
 
   func updateGoal(_ newGoal: Goal?) {
     goal = newGoal
+    // The sample goal is only for trying things out; the real one stays saved.
+    if isSampleMode {
+      if newGoal == nil {
+        Task { await endSampleMode() }
+      } else {
+        recompute()
+      }
+      return
+    }
     if let newGoal, let data = try? JSONEncoder().encode(newGoal) {
       defaults.set(data, forKey: Keys.goal)
     } else {
@@ -197,6 +247,16 @@ final class AppModel {
   }
 
   var latestKilograms: Double? { samples.last?.kilograms }
+
+  /// Days since the last weigh-in, when it's been long enough that forecasts lag.
+  var daysSinceLastWeighIn: Int? {
+    guard let last = samples.last?.date else { return nil }
+    let days = Calendar.current.dateComponents([.day], from: last, to: .now).day ?? 0
+    return days >= 14 ? days : nil
+  }
+
+  /// Height squared from the scale's BMI readings, for goal checks.
+  var heightSquared: Double? { BMIScale(samples: samples)?.heightSquared }
 
   /// The goal date with one setting changed, so Settings can show what each choice
   /// would do: "Goal: Apr 6, 2027", "Goal reached Mar 3", or why there's no date.
@@ -256,7 +316,8 @@ final class AppModel {
   /// Hands the widgets a fresh snapshot. Skipped until the first Health fetch, so an
   /// empty launch doesn't blank out a widget that already has data.
   private func updateWidgets() {
-    guard !samples.isEmpty || goal == nil else { return }
+    // Made-up weigh-ins stay out of the widgets.
+    guard !isSampleMode, !samples.isEmpty || goal == nil else { return }
     let snapshot = goal.flatMap { ProgressSnapshot(goal: $0, analysis: analysis, unit: unit) }
     var previous = SnapshotStore.load()
     previous?.updated = snapshot?.updated ?? .distantPast
@@ -266,7 +327,7 @@ final class AppModel {
   }
 
   private func notifyNewMilestones() async {
-    guard let goal else { return }
+    guard let goal, !isSampleMode else { return }
     var notified = Set(defaults.stringArray(forKey: Keys.notified) ?? [])
     let newlyReached = analysis.milestones.filter { $0.isReached && !notified.contains($0.id) }
     guard !newlyReached.isEmpty else { return }

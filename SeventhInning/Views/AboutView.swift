@@ -92,6 +92,10 @@ struct AboutView: View {
         .font(.callout)
       }
 
+      Section {
+        HealthDisclaimer()
+      }
+
       ReportSection()
 
       Section("More") {
