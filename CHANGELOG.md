@@ -73,3 +73,5 @@ starting at 0 (26.0.0, then 26.0.1 for a fix, 26.1.0, and 27.0.0 in January).
   (Iraki et al. 2019). Today shows your four-week pace against it and how the
   gain splits between lean mass and fat, the chart shades the recommended
   pace, and the goal editor warns when a target date needs a faster bulk.
+- Pinch to zoom the Trends chart, from a week to everything; Back to today
+  resets it.
