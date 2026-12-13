@@ -410,7 +410,17 @@ private struct SelectionCard: View {
     }
     .padding(8)
     .frame(minWidth: 130)
-    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+    // Solid, not a material: a material over the light card blends in and lets the
+    // chart's lines show through in light mode.
+    .background(
+      RoundedRectangle(cornerRadius: 8)
+        .fill(Color(uiColor: .systemBackground))
+        .shadow(color: .black.opacity(0.15), radius: 4, y: 1)
+    )
+    .overlay(
+      RoundedRectangle(cornerRadius: 8)
+        .strokeBorder(Color(uiColor: .separator), lineWidth: 0.5)
+    )
   }
 
   private func row(_ label: String, _ value: String) -> some View {
